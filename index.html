@@ -297,7 +297,7 @@ const S=(n,kg,r)=>Array.from({length:n},()=>[kg,r]);
 const EMPTY_PLAN={torso:[],limbs:[]};
 
 /* Zustand */
-let plan=null,sessions=[],prs=[],saveFailed=false;
+let plan=null,sessions=[],prs=[],ownLifts=[],saveFailed=false;
 let draft=null,tab='home',calYear=new Date().getFullYear(),planDay='torso',editing=null,chartKey=null,chartMetric='kg';
 const settings=Object.assign({rest:120},LS.get('fit.settings',{}));
 const RESTS=[60,90,100,120,150,160,180,200,240];
@@ -306,15 +306,16 @@ const noPlan=()=>!allEx().length;
 const allEx=()=>[...curPlan().torso,...curPlan().limbs];
 const sorted=()=>[...sessions].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0));
 
-function applyOp(op){if(op.t==='s'){sessions=sessions.filter(x=>x.id!==op.id);if(op.d)sessions.push(op.d)}else if(op.t==='p')plan=op.d;else if(op.t==='r'){prs=prs.filter(x=>x.id!==op.id);if(op.d)prs.push(op.d)}}
+function applyOp(op){if(op.t==='s'){sessions=sessions.filter(x=>x.id!==op.id);if(op.d)sessions.push(op.d)}else if(op.t==='p')plan=op.d;else if(op.t==='r'){prs=prs.filter(x=>x.id!==op.id);if(op.d)prs.push(op.d)}
+ else if(op.t==='l'){const i=ownLifts.findIndex(x=>x.id===op.id);ownLifts=ownLifts.filter(x=>x.id!==op.id);if(op.d)ownLifts.splice(i<0?ownLifts.length:i,0,op.d);else prs=prs.filter(r=>r.lift!==op.id)}}
 /* Schreibt Trainings und Plan in den Speicher der App. Klappt das nicht, gilt der alte Stand weiter. */
-function queue(...ops){const s0=sessions,p0=plan,r0=prs;ops.forEach(applyOp);
- const ok=LS.set('fit.cache.sessions',sessions)&&LS.set('fit.cache.plan',plan)&&LS.set('fit.cache.prs',prs);
- if(!ok){sessions=s0;plan=p0;prs=r0;LS.set('fit.cache.sessions',s0);LS.set('fit.cache.plan',p0);LS.set('fit.cache.prs',r0);toast('Der Speicher ist voll oder gesperrt. Nichts wurde gespeichert.')}
+function queue(...ops){const s0=sessions,p0=plan,r0=prs,l0=ownLifts;ops.forEach(applyOp);
+ const ok=LS.set('fit.cache.sessions',sessions)&&LS.set('fit.cache.plan',plan)&&LS.set('fit.cache.prs',prs)&&LS.set('fit.cache.lifts',ownLifts);
+ if(!ok){sessions=s0;plan=p0;prs=r0;ownLifts=l0;LS.set('fit.cache.sessions',s0);LS.set('fit.cache.plan',p0);LS.set('fit.cache.prs',r0);LS.set('fit.cache.lifts',l0);toast('Der Speicher ist voll oder gesperrt. Nichts wurde gespeichert.')}
  saveFailed=!ok;if(!draft)renderMain();return ok}
 function status(){document.querySelectorAll('.savestate').forEach(el=>{el.textContent=saveFailed?'Nicht gespeichert':'Gespeichert';el.classList.toggle('warn',saveFailed)})}
 function init(){
- sessions=LS.get('fit.cache.sessions',[]);plan=LS.get('fit.cache.plan',null);prs=LS.get('fit.cache.prs',[]);draft=LS.get('fit.draft',null);
+ sessions=LS.get('fit.cache.sessions',[]);plan=LS.get('fit.cache.plan',null);prs=LS.get('fit.cache.prs',[]);ownLifts=LS.get('fit.cache.lifts',[]);draft=LS.get('fit.draft',null);
  render();
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
@@ -511,25 +512,39 @@ function drawVerlauf(){
 
 /* Rekorde. plus = es zählt das Zusatzgewicht, 0 heißt nur Körpergewicht */
 const LIFTS=[{id:'bench',name:'Bankdrücken'},{id:'squat',name:'Squat'},{id:'curl',name:'Bizepscurls'},{id:'pullup',name:'Klimmzüge',plus:true},{id:'dip',name:'Dips',plus:true}];
+const lifts=()=>[...LIFTS,...ownLifts],liftOf=id=>lifts().find(x=>x.id===id);
 const prOf=id=>prs.filter(r=>r.lift===id).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
 const better=(a,b)=>!b||a.kg>b.kg||(a.kg===b.kg&&a.reps>b.reps);
 const bestOf=l=>l.reduce((b,r)=>better(r,b)?r:b,null);
 const prKg=(L,kg)=>L.plus?(kg?'+'+fmt(kg)+' kg':'Körpergewicht'):fmt(kg)+' kg';
 const prTxt=(L,r)=>prKg(L,r.kg)+' × '+r.reps;
 const dfull=d=>parseD(d).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
-function renderRekorde(){return head('Bestleistungen','Rekorde')+LIFTS.map(L=>{const l=prOf(L.id),b=bestOf(l),v=b&&bestOf(l.slice(0,l.indexOf(b)));
+function renderRekorde(){return head('Bestleistungen','Rekorde')+lifts().map(L=>{const l=prOf(L.id),b=bestOf(l),v=b&&bestOf(l.slice(0,l.indexOf(b)));
  const dk=v?Math.round((b.kg-v.kg)*100)/100:0,up=v?(dk?'+'+fmt(dk)+' kg':'+'+(b.reps-v.reps)+' Wdh'):'';
- return`<button class="card lift" data-act="lift" data-id="${L.id}"><div class="exh"><h3>${L.name}</h3><span class="mut">›</span></div>
- ${b?`<div class="best">${esc(prKg(L,b.kg))} <small>× ${b.reps}</small></div><div class="exh"><span class="mut" style="font-size:.8235rem">${esc(dfull(b.date))}</span>${up?`<span class="d up">${esc(up)}</span>`:''}</div>`:'<p class="mut" style="margin:6px 0 0">Noch kein Eintrag. Tippe hier, um einen einzutragen.</p>'}</button>`}).join('')}
-function liftSheet(id){const L=LIFTS.find(x=>x.id===id),l=prOf(id),b=bestOf(l);
- openSheet(`<h2>${L.name}</h2><p class="note" style="margin:0 0 12px">${b?'Bestleistung: '+esc(prTxt(L,b))+'. ':''}${L.plus?'Trag nur das Zusatzgewicht ein. Ohne Zusatzgewicht lässt du das Feld leer.':'Es zählt das höchste Gewicht, bei gleichem Gewicht die Wiederholungen.'}</p>
+ return`<button class="card lift" data-act="lift" data-id="${esc(L.id)}"><div class="exh"><h3>${esc(L.name)}</h3><span class="mut">›</span></div>
+ ${b?`<div class="best">${esc(prKg(L,b.kg))} <small>× ${b.reps}</small></div><div class="exh"><span class="mut" style="font-size:.8235rem">${esc(dfull(b.date))}</span>${up?`<span class="d up">${esc(up)}</span>`:''}</div>`:'<p class="mut" style="margin:6px 0 0">Noch kein Eintrag. Tippe hier, um einen einzutragen.</p>'}</button>`}).join('')+'<button class="ghost" data-act="lift-new" style="width:100%">Übung hinzufügen</button>'}
+function liftSheet(id){const L=liftOf(id),l=prOf(id),b=bestOf(l);
+ openSheet(`<h2>${esc(L.name)}</h2><p class="note" style="margin:0 0 12px">${b?'Bestleistung: '+esc(prTxt(L,b))+'. ':''}${L.plus?'Trag nur das Zusatzgewicht ein. Ohne Zusatzgewicht lässt du das Feld leer.':'Es zählt das höchste Gewicht, bei gleichem Gewicht die Wiederholungen.'}</p>
  <div class="meta"><label>${L.plus?'Zusatz kg':'Gewicht kg'}<input id="pr-kg" inputmode="decimal" autocomplete="off"></label><label>Wdh<input id="pr-reps" inputmode="numeric" autocomplete="off" value="1"></label></div><label style="margin-top:10px">Datum<input id="pr-date" type="date" value="${today()}" max="${today()}"></label>
- <div class="row"><button class="btn" data-act="pr-save" data-id="${id}">Eintragen</button></div>
- ${l.length>1?`<h3 style="margin-top:22px">Verlauf</h3><svg class="ch" id="c3" role="img" aria-label="Verlauf ${L.name}"></svg>`:''}
+ <div class="row"><button class="btn" data-act="pr-save" data-id="${esc(id)}">Eintragen</button></div>
+ ${l.length>1?`<h3 style="margin-top:22px">Verlauf</h3><svg class="ch" id="c3" role="img" aria-label="Verlauf ${esc(L.name)}"></svg>`:''}
  ${l.length?`<h3 style="margin:22px 0 4px">Einträge</h3><div class="list">${[...l].reverse().map(r=>`<div class="li"><div>${esc(prTxt(L,r))}${r===b?' <span class="d up">Bestleistung</span>':''}<small>${esc(dfull(r.date))}</small></div><button class="ghost red" data-act="pr-del" data-id="${esc(r.id)}">Löschen</button></div>`).join('')}</div>`:''}
- <div class="row"><button class="ghost" data-act="close">Schließen</button></div>`);
+ <div class="row">${ownLifts.includes(L)?`<button class="ghost" data-act="lift-edit" data-id="${esc(id)}">Übung ändern</button>`:''}<button class="ghost" data-act="close">Schließen</button></div>`);
  const c=$('#c3');if(c){const pts=l.slice(-40).map(r=>({lab:dshort(r.date),y:r.kg}));charts.c3={pts,color:'#30d158'};drawLine(c,pts,'#30d158');ro.observe(c)}}
-function savePr(id){const L=LIFTS.find(x=>x.id===id),raw=$('#pr-kg').value.trim(),kg=raw===''&&L.plus?0:num(raw),reps=int($('#pr-reps').value),date=$('#pr-date').value||today();
+/* Eigene Übungen bei den Rekorden */
+function liftEdit(id){const L=id&&liftOf(id),n=id?prOf(id).length:0;
+ openSheet(`<h2>${L?'Übung ändern':'Neue Übung'}</h2><label>Name<input id="lf-name" autocomplete="off" maxlength="40" value="${esc(L?L.name:'')}"></label>
+ <label>Was zählt?<select id="lf-plus"><option value="">Gesamtes Gewicht</option><option value="1" ${L&&L.plus?'selected':''}>Zusatzgewicht zum Körpergewicht</option></select></label>
+ <div class="row"><button class="btn" data-act="lift-save" data-id="${esc(id||'')}">Speichern</button></div>
+ ${L&&n?`<p class="note">Löschst du die Übung, verschwinden auch ihre Einträge (${n}).</p>`:''}
+ <div class="row">${L?`<button class="ghost red" data-act="lift-del" data-id="${esc(id)}">Übung löschen</button>`:''}<button class="ghost" data-act="close">Abbrechen</button></div>`)}
+function saveLift(id){const name=$('#lf-name').value.trim();
+ if(!name){toast('Gib der Übung einen Namen');return}
+ if(lifts().some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase())){toast('Diese Übung gibt es schon');return}
+ const d={id:id||'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,plus:!!$('#lf-plus').value};
+ if(!queue({t:'l',id:d.id,d}))return;
+ if(id){closeSheet();toast('Übung gespeichert')}else{liftSheet(d.id);toast('Übung hinzugefügt')}}
+function savePr(id){const L=liftOf(id),raw=$('#pr-kg').value.trim(),kg=raw===''&&L.plus?0:num(raw),reps=int($('#pr-reps').value),date=$('#pr-date').value||today();
  if(kg==null||kg<0||(!L.plus&&!kg)){toast('Trag ein Gewicht ein');return}
  if(!reps||reps<1){toast('Trag die Wiederholungen ein');return}
  const old=bestOf(prOf(id)),r={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),lift:id,date,kg,reps,ts:Date.now()};
@@ -571,7 +586,7 @@ function savePlan(p){return queue({t:'p',d:p})}
 
 /* Sicherung */
 function lastBackup(){const b=LS.get('fit.backup',null);return b?'Letzte Sicherung: '+new Date(b.ts).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'})+'.':'Du hast noch keine Sicherung gespeichert.'}
-const backupText=()=>JSON.stringify({app:'mein-training',v:1,plan:curPlan(),sessions,prs,settings});
+const backupText=()=>JSON.stringify({app:'mein-training',v:1,plan:curPlan(),sessions,prs,lifts:ownLifts,settings});
 function backupDone(m){LS.set('fit.backup',{ts:Date.now()});if(!draft)renderMain();toast(m)}
 async function exportFile(){
  const name='mein-training-'+today()+'.json',f=new File([backupText()],name,{type:'application/json'});
@@ -587,11 +602,13 @@ function cleanPlan(p){if(!p||!Array.isArray(p.torso)||!Array.isArray(p.limbs))re
 function cleanSession(s){if(!s||!str(s.id)||!/^\d{4}-\d\d-\d\d$/.test(s.date)||!Object.hasOwn(DAYS,s.day)||!Array.isArray(s.entries))return null;
  const o={id:str(s.id),date:s.date,day:s.day,ts:isNum(s.ts)&&s.ts||0,entries:s.entries.filter(e=>e&&str(e.ex)).map(e=>({ex:str(e.ex),v:str(e.v),n:str(e.n),vn:str(e.vn),sets:cleanSets(e.sets)})).filter(e=>e.sets.length)};
  if(typeof s.bw==='number'&&isFinite(s.bw))o.bw=s.bw;return o}
-function cleanPr(r){return r&&str(r.id)&&LIFTS.some(L=>L.id===r.lift)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&Number.isFinite(r.kg)&&r.kg>=0&&Number.isInteger(r.reps)&&r.reps>0?{id:str(r.id),lift:r.lift,date:r.date,kg:r.kg,reps:r.reps,ts:Number.isFinite(r.ts)?r.ts:0}:null}
+function cleanLift(l){return l&&str(l.id)&&str(l.name)&&!LIFTS.some(L=>L.id===l.id)?{id:str(l.id),name:str(l.name),plus:!!l.plus}:null}
+function cleanPr(r,known){return r&&str(r.id)&&known.some(L=>L.id===r.lift)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&Number.isFinite(r.kg)&&r.kg>=0&&Number.isInteger(r.reps)&&r.reps>0?{id:str(r.id),lift:r.lift,date:r.date,kg:r.kg,reps:r.reps,ts:Number.isFinite(r.ts)?r.ts:0}:null}
 function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){o=null}
- const p=o&&cleanPlan(o.plan),raw=o&&Array.isArray(o.sessions)?o.sessions:[],ss=raw.map(cleanSession).filter(Boolean),rawR=o&&Array.isArray(o.prs)?o.prs:[],rs=rawR.map(cleanPr).filter(Boolean);
- if(!p&&!ss.length&&!rs.length){toast('Das ist keine gültige Sicherung');return}
+ const p=o&&cleanPlan(o.plan),raw=o&&Array.isArray(o.sessions)?o.sessions:[],ss=raw.map(cleanSession).filter(Boolean),rawR=o&&Array.isArray(o.prs)?o.prs:[],ls=(o&&Array.isArray(o.lifts)?o.lifts:[]).map(cleanLift).filter(Boolean),known=[...lifts(),...ls],rs=rawR.map(r=>cleanPr(r,known)).filter(Boolean);
+ if(!p&&!ss.length&&!rs.length&&!ls.length){toast('Das ist keine gültige Sicherung');return}
  const ops=ss.map(s=>({t:'s',id:s.id,d:s}));if(p&&(p.torso.length||p.limbs.length))ops.push({t:'p',d:p});
+ ls.forEach(l=>ops.push({t:'l',id:l.id,d:l}));
  rs.forEach(r=>ops.push({t:'r',id:r.id,d:r}));
  if(!queue(...ops))return;
  if(o.settings&&RESTS.includes(o.settings.rest)){settings.rest=o.settings.rest;LS.set('fit.settings',settings)}
@@ -724,6 +741,10 @@ document.addEventListener('click',e=>{
  case'day':daySheet(b.dataset.d);break;
  case'del':if(arm('del'+b.dataset.id,b,'Wirklich löschen?')){const d=sessions.find(s=>s.id===b.dataset.id)?.date;queue({t:'s',id:b.dataset.id,d:null});d?daySheet(d):closeSheet();toast('Training gelöscht')}break;
  case'lift':liftSheet(b.dataset.id);break;
+ case'lift-new':liftEdit();break;
+ case'lift-edit':liftEdit(b.dataset.id);break;
+ case'lift-save':saveLift(b.dataset.id);break;
+ case'lift-del':if(arm('lf'+b.dataset.id,b,'Wirklich löschen?')&&queue({t:'l',id:b.dataset.id,d:null})){closeSheet();toast('Übung gelöscht')}break;
  case'pr-save':savePr(b.dataset.id);break;
  case'pr-del':if(arm('pr'+b.dataset.id,b,'Wirklich löschen?')){const r=prs.find(x=>x.id===b.dataset.id);if(r&&queue({t:'r',id:r.id,d:null})){liftSheet(r.lift);toast('Eintrag gelöscht')}}break;
  case'close':closeSheet();break;
