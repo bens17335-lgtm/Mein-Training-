@@ -427,11 +427,11 @@ function compare(){
  for(const[k,c]of byWeek.get(cw)){let p=null;for(let i=ws.length-2;i>=0;i--){const m=byWeek.get(ws[i]);if(m.has(k)){p=m.get(k);break}}
   const a=topOf(c.sets),b=p&&topOf(p.sets);let cls='new',txt='neu';
   if(a&&b){cls='eq';txt='gleich';const dk=Math.round((a[0]-b[0])*100)/100,dr=(a[1]||0)-(b[1]||0);
-   if(dk>0){cls='up';txt='+'+fmt(dk)+' kg'}else if(dk<0){cls='dn';txt=fmt(dk)+' kg'}else if(dr>0){cls='up';txt='+'+dr+' Wdh'}else if(dr<0){cls='dn';txt=dr+' Wdh'}}
+   if(dk>0){cls='up';txt='+'+fmt(dk)+' kg'}else if(dk<0){cls='dn';txt=fmt(dk)+' kg'}else if(dr>0){cls='up';txt='+'+dr+' Wdh.'}else if(dr<0){cls='dn';txt=dr+' Wdh.'}}
   rows.push({k,label:labelOf(c.e.ex,c.e.v,c.e.n,c.e.vn),a,cls,txt})}
  return{week:cw,rows,isNow:cw===weekStart(today())}
 }
-function compareHtml(){const c=compare();if(!c)return'<p class="mut" style="margin:0">Trag dein erstes Training ein. Ab der zweiten Woche siehst du hier, bei welchen Übungen du besser oder schlechter warst.</p>';
+function compareHtml(){const c=compare();if(!c)return'<p class="mut" style="margin:0">Trage dein erstes Training ein. Ab der zweiten Woche siehst du hier, bei welchen Übungen du besser oder schlechter warst.</p>';
  const up=c.rows.filter(r=>r.cls==='up').length,dn=c.rows.filter(r=>r.cls==='dn').length;
  return`<p class="note" style="margin:0 0 6px">${c.isNow?'Diese Woche':'KW '+isoWeek(parseD(c.week))} im Vergleich zum letzten Mal: ${up} besser, ${dn} schlechter. Es zählt der schwerste Satz, bei gleichem Gewicht die Wiederholungen.</p><div class="list">${c.rows.map(r=>`<div class="li"><div>${esc(r.label)}<small>${r.a?esc(fmt(r.a[0])+' kg'+(r.a[1]?' × '+r.a[1]:'')):''}</small></div><span class="d ${r.cls}">${esc(r.txt)}</span></div>`).join('')}</div>`}
 
@@ -440,7 +440,7 @@ const inApp=()=>navigator.standalone===true||matchMedia('(display-mode:standalon
 const isIOS=()=>/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function setupHtml(){const first=isIOS()&&!inApp();
  return(first?`<section class="card"><h2>Erst auf den Home-Bildschirm</h2><p class="mut" style="margin:0">Tippe in Safari auf Teilen und dann auf "Zum Home-Bildschirm". Öffne die App danach über das Icon und richte sie dort ein. Safari und das Icon speichern getrennt, Einträge von hier fehlen also in der App.</p></section>`:'')+
- `<section class="card"><h2>Plan einrichten</h2><p class="mut" style="margin:0 0 16px">Spiel eine Sicherung ein, dann sind Plan und Trainings wieder da. Oder leg deine Übungen neu an. Alle Einträge bleiben auf diesem Gerät.</p>
+ `<section class="card"><h2>Plan einrichten</h2><p class="mut" style="margin:0 0 16px">Spiele eine Sicherung ein, dann sind Plan und Trainings wieder da. Oder lege deine Übungen neu an. Alle Einträge bleiben auf diesem Gerät.</p>
  <button class="btn" data-act="gobackup">Sicherung einspielen</button><button class="ghost" data-act="goplan" style="width:100%;margin-top:10px">Übungen anlegen</button></section>`}
 function backupHint(){const b=LS.get('fit.backup',null),n=sessions.filter(s=>!b||(s.ts||0)>b.ts).length;
  return n<8?'':`<div class="banner">${b?`Seit deiner letzten Sicherung hast du ${n} Trainings eingetragen.`:`Du hast ${n} Trainings eingetragen, aber noch keine Sicherung.`} Sie liegen nur auf diesem Gerät.<button class="ghost" data-act="export" style="width:100%;margin-top:10px">Sicherung speichern</button></div>`}
@@ -462,7 +462,7 @@ function renderHome(){
 
 /* Training */
 function startWorkout(day){
- if(!curPlan()[day].length){planDay=day;goTab('plan');toast('Leg zuerst Übungen für '+DAYS[day]+' an');return}
+ if(!curPlan()[day].length){planDay=day;goTab('plan');toast('Lege zuerst Übungen für '+DAYS[day]+' an.');return}
  const ex={};for(const e of curPlan()[day]){const lv=lastVar(e.id);const v=e.variants.some(x=>x.id===lv)?lv:e.variants[0].id;ex[e.id]={v,sets:prefill(e.id,v)}}
  draft={day,date:today(),bw:'',ex,t0:Date.now()};saveDraft();render();scrollTo(0,0)}
 function saveDraft(){LS.set('fit.draft',draft)}
@@ -472,7 +472,7 @@ function exCard(e){
  ${e.variants.length>1?seg2(e,v):''}
  ${v.hint?`<p class="hint">${esc(v.hint)}</p>`:''}
  <p class="last">${last?'Letztes Mal ('+esc(dshort(last.date))+'): '+esc(setTxt(last.sets)):'Noch kein Eintrag. Die Werte kommen aus deinem Plan.'}</p>
- <div class="sets"><div class="sh"><span>Satz</span><span>kg</span><span>Wdh</span><span></span></div>
+ <div class="sets"><div class="sh"><span>Satz</span><span>kg</span><span>Wdh.</span><span></span></div>
  ${st.sets.map((s,i)=>`<div class="sr ${s.done?'done':''}"><span class="no">${i+1}</span><input inputmode="decimal" autocomplete="off" data-f="kg" data-ex="${id}" data-i="${i}" value="${esc(fmtIn(s.kg))}" aria-label="Gewicht Satz ${i+1}"><input inputmode="numeric" autocomplete="off" data-f="reps" data-ex="${id}" data-i="${i}" value="${s.reps==null?'':esc(s.reps)}" aria-label="Wiederholungen Satz ${i+1}"><button class="chk" data-act="chk" data-ex="${id}" data-i="${i}" aria-label="Satz ${i+1} abhaken"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`).join('')}</div>
  <div class="row"><button class="ghost" data-act="addset" data-ex="${id}">Satz hinzufügen</button>${st.sets.length>1?`<button class="ghost" data-act="rmset" data-ex="${id}">Satz entfernen</button>`:''}</div></section>`}
 function renderWorkout(){
@@ -480,7 +480,7 @@ function renderWorkout(){
  halt();if(moving())settle();pageEls.forEach(e=>e.classList.remove('flow'));
  $('#work').innerHTML=`<div class="wk"><button class="x" data-act="cancel">Abbrechen</button><b><span class="tag ${d}">${DAYS[d]}</span></b><button class="f" data-act="finish">Fertig</button></div>
  <section class="card"><div class="meta"><label>Datum<input type="date" id="w-date" value="${esc(draft.date)}"></label><label>Körpergewicht kg<input id="w-bw" inputmode="decimal" autocomplete="off" placeholder="vorher" value="${esc(draft.bw)}"></label></div>
- <p class="note">Hak jeden Satz ab, den du gemacht hast. Die App speichert nur abgehakte Sätze. Nach jedem Haken läuft der Pausentimer ${Math.floor(settings.rest/60)}:${String(settings.rest%60).padStart(2,'0')} min.</p></section>
+ <p class="note">Hake jeden Satz ab, den du gemacht hast. Die App speichert nur abgehakte Sätze. Nach jedem Haken läuft der Pausentimer ${Math.floor(settings.rest/60)}:${String(settings.rest%60).padStart(2,'0')} min.</p></section>
  ${curPlan()[d].map(exCard).join('')}
  <button class="btn ${d==='limbs'?'l':''}" data-act="finish" style="margin-top:6px">Training beenden</button>`;
  $('#tabs').classList.add('hide')}
@@ -491,7 +491,7 @@ function finish(){
  const entries=[];
  for(const e of curPlan()[draft.day]){const st=draft.ex[e.id];if(!st)continue;const sets=st.sets.filter(s=>s.done&&s.kg!=null).map(s=>[s.kg,s.reps==null?0:s.reps]);
   if(sets.length){const v=e.variants.find(x=>x.id===st.v)||e.variants[0];entries.push({ex:e.id,v:v.id,n:e.name,vn:v.name,sets})}}
- if(!entries.length){toast('Hak mindestens einen Satz ab');return}
+ if(!entries.length){toast('Hake mindestens einen Satz ab.');return}
  const bw=num(draft.bw);const s={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:draft.date||today(),day:draft.day,entries,ts:Date.now()};if(bw)s.bw=bw;
  if(!queue({t:'s',id:s.id,d:s}))return;
  draft=null;LS.set('fit.draft',null);stopTimer();tab='home';render();scrollTo(0,0);
@@ -549,7 +549,7 @@ function renderVerlauf(){
  <section class="card"><h2>Trainings pro Woche</h2><div class="lg"><span><i style="background:var(--t)"></i>Torso</span><span><i style="background:var(--l)"></i>Limbs</span></div>
  <div class="bars">${wks.map(w=>`<div title="KW ${w.lab}: ${w.t+w.l}">${w.t?`<i class="t" style="height:${w.t/mx*100}%"></i>`:''}${w.l?`<i class="l" style="height:${w.l/mx*100}%"></i>`:''}</div>`).join('')}</div>
  <div class="bl">${wks.map(w=>`<span>${w.lab}</span>`).join('')}</div><p class="note">Die letzten 12 Kalenderwochen.</p></section>
- <section class="card"><h2>Körpergewicht</h2><svg class="ch" id="c2" role="img" aria-label="Körpergewicht"></svg><p class="note">Dein Gewicht vor dem Training. Wieg dich immer zur gleichen Tageszeit, dann kannst du die Werte besser vergleichen.</p></section>`}
+ <section class="card"><h2>Körpergewicht</h2><svg class="ch" id="c2" role="img" aria-label="Körpergewicht"></svg><p class="note">Dein Gewicht vor dem Training. Wiege dich immer zur gleichen Tageszeit, dann kannst du die Werte besser vergleichen.</p></section>`}
 function drawVerlauf(){
  const s1=$('#c1'),s2=$('#c2');if(!s1)return;const k=chartKeys().get(chartKey);
  const pts=series(chartKey,chartMetric);const col=k&&k.day==='limbs'?'#ff9f0a':'#0a84ff';
@@ -571,12 +571,12 @@ const prKg=(L,kg)=>L.plus?(kg?'+'+fmt(kg)+' kg':'Körpergewicht'):fmt(kg)+' kg';
 const prTxt=(L,r)=>prKg(L,r.kg)+' × '+r.reps;
 const dfull=d=>parseD(d).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
 function renderRekorde(){return head('Bestleistungen','Rekorde')+lifts().map(L=>{const l=prOf(L.id),b=bestOf(l),v=b&&bestOf(l.slice(0,l.indexOf(b)));
- const dk=v?Math.round((b.kg-v.kg)*100)/100:0,up=v?(dk?'+'+fmt(dk)+' kg':'+'+(b.reps-v.reps)+' Wdh'):'';
+ const dk=v?Math.round((b.kg-v.kg)*100)/100:0,up=v?(dk?'+'+fmt(dk)+' kg':'+'+(b.reps-v.reps)+' Wdh.'):'';
  return`<button class="card lift" data-act="lift" data-id="${esc(L.id)}"><div class="exh"><h3>${esc(L.name)}</h3><span class="mut">›</span></div>
  ${b?`<div class="best">${esc(prKg(L,b.kg))} <small>× ${b.reps}</small></div><div class="exh"><span class="mut" style="font-size:.8235rem">${esc(dfull(b.date))}</span>${up?`<span class="d up">${esc(up)}</span>`:''}</div>`:'<p class="mut" style="margin:6px 0 0">Noch kein Eintrag. Tippe hier, um einen einzutragen.</p>'}</button>`}).join('')+'<button class="ghost" data-act="lift-new" style="width:100%">Übung hinzufügen</button>'}
 function liftSheet(id){const L=liftOf(id),l=prOf(id),b=bestOf(l);
- openSheet(`<h2>${esc(L.name)}</h2><p class="note" style="margin:0 0 12px">${b?'Bestleistung: '+esc(prTxt(L,b))+'. ':''}${L.plus?'Trag nur das Zusatzgewicht ein. Ohne Zusatzgewicht lässt du das Feld leer.':'Es zählt das höchste Gewicht, bei gleichem Gewicht die Wiederholungen.'}</p>
- <div class="meta"><label>${L.plus?'Zusatz kg':'Gewicht kg'}<input id="pr-kg" inputmode="decimal" autocomplete="off"></label><label>Wdh<input id="pr-reps" inputmode="numeric" autocomplete="off" value="1"></label></div><label style="margin-top:10px">Datum<input id="pr-date" type="date" value="${today()}" max="${today()}"></label>
+ openSheet(`<h2>${esc(L.name)}</h2><p class="note" style="margin:0 0 12px">${b?'Bestleistung: '+esc(prTxt(L,b))+'. ':''}${L.plus?'Trage nur das Zusatzgewicht ein. Ohne Zusatzgewicht lässt du das Feld leer.':'Es zählt das höchste Gewicht, bei gleichem Gewicht die Wiederholungen.'}</p>
+ <div class="meta"><label>${L.plus?'Zusatz kg':'Gewicht kg'}<input id="pr-kg" inputmode="decimal" autocomplete="off"></label><label>Wdh.<input id="pr-reps" inputmode="numeric" autocomplete="off" value="1"></label></div><label style="margin-top:10px">Datum<input id="pr-date" type="date" value="${today()}" max="${today()}"></label>
  <div class="row"><button class="btn" data-act="pr-save" data-id="${esc(id)}">Eintragen</button></div>
  ${l.length>1?`<h3 style="margin-top:22px">Verlauf</h3><svg class="ch" id="c3" role="img" aria-label="Verlauf ${esc(L.name)}"></svg>`:''}
  ${l.length?`<h3 style="margin:22px 0 4px">Einträge</h3><div class="list">${[...l].reverse().map(r=>`<div class="li"><div>${esc(prTxt(L,r))}${r===b?' <span class="d up">Bestleistung</span>':''}<small>${esc(dfull(r.date))}</small></div><button class="ghost red" data-act="pr-del" data-id="${esc(r.id)}">Löschen</button></div>`).join('')}</div>`:''}
@@ -590,14 +590,14 @@ function liftEdit(id){const L=id&&liftOf(id),n=id?prOf(id).length:0;
  ${L&&n?`<p class="note">Löschst du die Übung, verschwinden auch ihre Einträge (${n}).</p>`:''}
  <div class="row">${L?`<button class="ghost red" data-act="lift-del" data-id="${esc(id)}">Übung löschen</button>`:''}<button class="ghost" data-act="close">Abbrechen</button></div>`)}
 function saveLift(id){const name=$('#lf-name').value.trim();
- if(!name){toast('Gib der Übung einen Namen');return}
- if(lifts().some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase())){toast('Diese Übung gibt es schon');return}
+ if(!name){toast('Gib der Übung einen Namen.');return}
+ if(lifts().some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase())){toast('Diese Übung gibt es schon.');return}
  const d={id:id||'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,plus:!!$('#lf-plus').value};
  if(!queue({t:'l',id:d.id,d}))return;
  if(id){closeSheet();toast('Übung gespeichert')}else{liftSheet(d.id);toast('Übung hinzugefügt')}}
 function savePr(id){const L=liftOf(id),raw=$('#pr-kg').value.trim(),kg=raw===''&&L.plus?0:num(raw),reps=int($('#pr-reps').value),date=$('#pr-date').value||today();
- if(kg==null||kg<0||(!L.plus&&!kg)){toast('Trag ein Gewicht ein');return}
- if(!reps||reps<1){toast('Trag die Wiederholungen ein');return}
+ if(kg==null||kg<0||(!L.plus&&!kg)){toast('Trage ein Gewicht ein.');return}
+ if(!reps||reps<1){toast('Trage die Wiederholungen ein.');return}
  const old=bestOf(prOf(id)),r={id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),lift:id,date,kg,reps,ts:Date.now()};
  if(!queue({t:'r',id:r.id,d:r}))return;
  closeSheet();toast(better(r,old)?'Neue Bestleistung: '+prTxt(L,r):'Eingetragen. Deine Bestleistung bleibt '+prTxt(L,old)+'.')}
@@ -663,7 +663,7 @@ function renderPlan(){
  seg([['torso','Torso','data-act="pday" data-d="torso"'],['limbs','Limbs','data-act="pday" data-d="limbs"']],planDay,'margin-bottom:14px')+
  `<div id="plist">${planList()}</div>
  <section class="card"><h2>Pausentimer</h2><label>Startet, wenn du einen Satz abhakst<select id="s-rest">${RESTS.map(s=>`<option value="${s}" ${s===settings.rest?'selected':''}>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} min</option>`).join('')}</select></label></section>
- <section class="card" id="backup"><h2>Sicherung</h2><p class="note" style="margin-top:0">Deine Trainings liegen nur auf diesem Gerät. Löschst du die App oder verlierst das Gerät, sind sie ohne Sicherung weg. Speichere die Datei zum Beispiel in iCloud Drive. ${esc(lastBackup())}</p>
+ <section class="card" id="backup"><h2>Sicherung</h2><p class="note" style="margin-top:0">Deine Trainings liegen nur auf diesem Gerät. Löschst du die App oder verlierst du das Gerät, sind sie ohne Sicherung weg. Speichere die Datei zum Beispiel in iCloud Drive. ${esc(lastBackup())}</p>
  <div class="row"><button class="ghost" data-act="export">Sicherung speichern</button><button class="ghost" data-act="copy">Als Text kopieren</button></div>
  <h3 style="margin-top:22px">Sicherung einspielen</h3><p class="note">Der Plan aus der Sicherung ersetzt deinen jetzigen Plan. Trainings und Rekorde kommen dazu, doppelte gibt es nicht.</p>
  <label style="margin-top:12px">Datei<input type="file" id="impf" accept=".json,application/json,text/plain"></label>
@@ -692,7 +692,7 @@ function cleanLift(l){return l&&str(l.id)&&str(l.name)&&!LIFTS.some(L=>L.id===l.
 function cleanPr(r,known){return r&&str(r.id)&&known.some(L=>L.id===r.lift)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&Number.isFinite(r.kg)&&r.kg>=0&&Number.isInteger(r.reps)&&r.reps>0?{id:str(r.id),lift:r.lift,date:r.date,kg:r.kg,reps:r.reps,ts:Number.isFinite(r.ts)?r.ts:0}:null}
 function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){o=null}
  const p=o&&cleanPlan(o.plan),raw=o&&Array.isArray(o.sessions)?o.sessions:[],ss=raw.map(cleanSession).filter(Boolean),rawR=o&&Array.isArray(o.prs)?o.prs:[],ls=(o&&Array.isArray(o.lifts)?o.lifts:[]).map(cleanLift).filter(Boolean),known=[...lifts(),...ls],rs=rawR.map(r=>cleanPr(r,known)).filter(Boolean);
- if(!p&&!ss.length&&!rs.length&&!ls.length){toast('Das ist keine gültige Sicherung');return}
+ if(!p&&!ss.length&&!rs.length&&!ls.length){toast('Das ist keine gültige Sicherung.');return}
  const ops=ss.map(s=>({t:'s',id:s.id,d:s}));if(p&&(p.torso.length||p.limbs.length))ops.push({t:'p',d:p});
  ls.forEach(l=>ops.push({t:'l',id:l.id,d:l}));
  rs.forEach(r=>ops.push({t:'r',id:r.id,d:r}));
@@ -704,7 +704,7 @@ function editSheet(i){const p=curPlan()[planDay];const ex=i==null?{id:planDay[0]
 function drawEdit(){const ex=editing.ex;
  openSheet(`<h2>${editing.i==null?'Neue Übung':'Übung ändern'}</h2><label>Name<input id="pe-name" value="${esc(ex.name)}"></label>
  ${ex.variants.map((v,i)=>`<fieldset class="vf"><legend>${ex.variants.length>1?'Variante '+(i+1):'Details'}</legend><label>Name der Variante<input id="pe-${i}-n" value="${esc(v.name)}"></label><label>Notiz zu Maschine oder Einstellung<input id="pe-${i}-h" value="${esc(v.hint)}"></label>
- <div class="g3"><label>Sätze<input id="pe-${i}-s" inputmode="numeric" value="${v.start.length}"></label><label>Start kg<input id="pe-${i}-k" inputmode="decimal" value="${esc(fmtIn(v.start[0]?.[0]))}"></label><label>Start Wdh<input id="pe-${i}-r" inputmode="numeric" value="${v.start[0]?.[1]??''}"></label></div>
+ <div class="g3"><label>Sätze<input id="pe-${i}-s" inputmode="numeric" value="${v.start.length}"></label><label>Start kg<input id="pe-${i}-k" inputmode="decimal" value="${esc(fmtIn(v.start[0]?.[0]))}"></label><label>Start Wdh.<input id="pe-${i}-r" inputmode="numeric" value="${v.start[0]?.[1]??''}"></label></div>
  ${ex.variants.length>1?`<div class="row"><button class="ghost red" data-act="pe-rmv" data-i="${i}">Variante entfernen</button></div>`:''}</fieldset>`).join('')}
  <button class="ghost" data-act="pe-addv" style="width:100%">Variante hinzufügen</button>
  <div class="row"><button class="btn" data-act="pe-save">Speichern</button></div>
@@ -806,7 +806,7 @@ document.addEventListener('input',e=>{const t=e.target;
  else if(draft&&t.id==='w-bw'){draft.bw=t.value;saveDraft()}
  else if(draft&&t.id==='w-date'){draft.date=t.value||today();saveDraft()}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='impf'){const f=t.files[0];if(f)f.text().then(importText,()=>toast('Die Datei lässt sich nicht lesen'));t.value=''}
+ if(t.id==='impf'){const f=t.files[0];if(f)f.text().then(importText,()=>toast('Die Datei lässt sich nicht lesen.'));t.value=''}
  else if(t.id==='c-key'){chartKey=t.value;drawVerlauf()}
  else if(t.id==='s-rest'){settings.rest=+t.value;LS.set('fit.settings',settings)}});
 let armed=null,armT;
@@ -847,12 +847,12 @@ document.addEventListener('click',e=>{
  case'edit':editSheet(b.dataset.i==null?null:+b.dataset.i);break;
  case'pe-addv':{readEdit();const ids=editing.ex.variants.map(v=>v.id);const id='abcdefghij'.split('').find(c=>!ids.includes(c))||('v'+Date.now());editing.ex.variants.push(V(id,'',S(2,null,null)));drawEdit();break}
  case'pe-rmv':readEdit();editing.ex.variants.splice(+b.dataset.i,1);drawEdit();break;
- case'pe-save':{readEdit();if(!editing.ex.name){toast('Gib der Übung einen Namen');break}const p=clone(curPlan());if(editing.i==null)p[planDay].push(editing.ex);else p[planDay][editing.i]=editing.ex;if(savePlan(p)){closeSheet();renderMain();toast('Plan gespeichert')}break}
+ case'pe-save':{readEdit();if(!editing.ex.name){toast('Gib der Übung einen Namen.');break}const p=clone(curPlan());if(editing.i==null)p[planDay].push(editing.ex);else p[planDay][editing.i]=editing.ex;if(savePlan(p)){closeSheet();renderMain();toast('Plan gespeichert')}break}
  case'pe-del':if(arm('pe-del',b,'Wirklich löschen?')){const p=clone(curPlan());p[planDay].splice(editing.i,1);if(savePlan(p)){closeSheet();renderMain();toast('Übung gelöscht. Alte Einträge bleiben im Verlauf.')}}break;
  case'gobackup':goTab('plan',()=>document.getElementById('backup').scrollIntoView({behavior:calm()?'auto':'smooth'}));break;
  case'goplan':goTab('plan');break;
  case'export':exportFile();break;
- case'copy':{const txt=backupText();navigator.clipboard.writeText(txt).then(()=>backupDone('Als Text kopiert. Füg ihn jetzt in eine Notiz ein.'),()=>{const t=$('#imp');t.value=txt;t.select();toast('Der Text ist markiert. Kopier ihn jetzt.')});break}
+ case'copy':{const txt=backupText();navigator.clipboard.writeText(txt).then(()=>backupDone('Als Text kopiert. Füge ihn jetzt in eine Notiz ein.'),()=>{const t=$('#imp');t.value=txt;t.select();toast('Der Text ist markiert. Kopiere ihn jetzt.')});break}
  case'import':importText($('#imp').value);break;
  }});
 

@@ -8,4 +8,4 @@ Alle Einträge liegen nur im Speicher des eigenen Geräts. In diesem Repository 
 
 1. Öffne die Seite in Safari.
 2. Tippe auf Teilen und dann auf "Zum Home-Bildschirm".
-3. Öffne die App über das Icon und spiel unter Plan eine Sicherung ein oder leg deine Übungen an.
+3. Öffne die App über das Icon und spiele unter Plan eine Sicherung ein oder lege deine Übungen an.
