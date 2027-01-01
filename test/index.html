@@ -283,7 +283,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-right:13px}
 .ent p{margin:5px 0 0;font-size:.8235rem;white-space:pre-wrap;overflow-wrap:anywhere}
 /* Aufgeräumt */
 .savestate:not(.warn){display:none}
-.vf.one{border:0;background:none;padding:0;margin:0}
+.ln{color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .fold{display:flex;align-items:center;gap:8px;padding:8px 13px 8px 21px}
 .fold .nb{margin:0;flex:none}
 .exh .nb{margin:-13px -13px -13px 0;padding:0 13px}
@@ -411,6 +411,7 @@ const setTxt=sets=>sets.map(([kg,r])=>fmt(kg)+(r?' × '+r:'')).join(' · ');
 function findEx(id){for(const d of['torso','limbs']){const e=curPlan()[d].find(x=>x.id===id);if(e)return{e,d}}return null}
 function labelOf(ex,v,n,vn){const f=findEx(ex);if(f){const vv=f.e.variants.find(x=>x.id===v);if(f.e.variants.length<2&&vv)return f.e.name;return f.e.name+' · '+(vv?vv.name:vn||v)}return(n||ex)+(vn&&vn!==n?' · '+vn:'')}
 function lastFor(ex,v){for(const s of sorted())for(const e of s.entries||[])if(e.ex===ex&&e.v===v)return{date:s.date,sets:e.sets};return null}
+function lastNote(ex,v){for(const s of sorted())for(const e of s.entries||[])if(e.ex===ex&&e.v===v&&e.note)return{date:s.date,note:e.note};return null}
 function lastVar(ex){for(const s of sorted())for(const e of s.entries||[])if(e.ex===ex)return e.v;return null}
 function prefill(ex,vid){const f=findEx(ex);const v=f.e.variants.find(x=>x.id===vid)||f.e.variants[0];const l=lastFor(ex,v.id);const src=l?l.sets:v.start;return src.map(([kg,r])=>({kg,reps:r,done:false}))}
 /* Steigerung: Sind in allen Sätzen die oberen Wiederholungen geschafft, gibt es mehr Gewicht und wieder die unteren. */
@@ -541,12 +542,12 @@ function startWorkout(day){
  draft={day,date:today(),bw:'',ex,t0:Date.now()};saveDraft();render();scrollTo(0,0)}
 function saveDraft(){LS.set('fit.draft',draft)}
 function exCard(e){
- const st=draft.ex[e.id];if(!st)return'';const v=e.variants.find(x=>x.id===st.v)||e.variants[0];const last=lastFor(e.id,v.id);const id=esc(e.id),done=exDone(e.id);
+ const st=draft.ex[e.id];if(!st)return'';const v=e.variants.find(x=>x.id===st.v)||e.variants[0];const last=lastFor(e.id,v.id),ln=lastNote(e.id,v.id);const id=esc(e.id),done=exDone(e.id);
  if(done&&!st.open)return`<section class="card ex fold" id="ex-${id}"><button class="fx" data-act="fold" data-ex="${id}" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>${esc(e.name)}</b><small>${esc(setTxt(st.sets.map(x=>[x.kg,x.reps])))}</small>${st.note?`<small>${esc(st.note)}</small>`:''}</span></button><button class="nb" data-act="note" data-ex="${id}" aria-label="Notiz zu ${esc(e.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>Notiz</button></section>`;
  return`<section class="card ex" id="ex-${id}"><div class="exh"><h3>${esc(e.name)}</h3>${done?`<button class="nb" data-act="fold" data-ex="${id}" aria-expanded="true">Einklappen</button>`:`<span class="cnt">${st.sets.filter(s=>s.done).length}/${st.sets.length}</span>`}</div>
  ${e.variants.length>1?seg2(e,v):''}
  ${v.hint?`<p class="hint">${esc(v.hint)}</p>`:''}
- <p class="last">${last?'Letztes Mal ('+esc(dshort(last.date))+'): '+esc(setTxt(last.sets)):'Noch kein Eintrag. Die Werte kommen aus deinem Plan.'}</p>
+ <p class="last">${last?'Letztes Mal ('+esc(dshort(last.date))+'): '+esc(setTxt(last.sets)):'Noch kein Eintrag. Die Werte kommen aus deinem Plan.'}</p>${ln?`<p class="last ln">Notiz (${esc(dshort(ln.date))}): ${esc(ln.note)}</p>`:''}
  ${st.up?`<div class="up"><p>Letztes Mal hast du in jedem Satz mindestens ${v.range[1]} Wiederholungen geschafft. Vorschlag für heute: ${esc(fmt(v.step))} kg mehr, ab ${v.range[0]} Wiederholungen.</p><button class="ghost" data-act="stay" data-ex="${id}">Altes Gewicht nehmen</button></div>`:v.range?`<p class="last">Ziel: ${esc(rangeTxt(v))} Bei ${pl(v.start.length,'Satz','Sätzen')} mit ${v.range[1]} Wiederholungen schlägt die App beim nächsten Mal ${esc(fmt(v.step))} kg mehr vor.</p>`:''}
  <div class="sets"><div class="sh"><span>Satz</span><span>kg</span><span>Wdh.</span><span></span></div>
  ${st.sets.map((s,i)=>`<div class="sr ${s.done?'done':''}"><span class="no">${i+1}</span><input inputmode="decimal" autocomplete="off" data-f="kg" data-ex="${id}" data-i="${i}" value="${esc(fmtIn(s.kg))}" aria-label="Gewicht Satz ${i+1}"><input inputmode="numeric" autocomplete="off" data-f="reps" data-ex="${id}" data-i="${i}" value="${s.reps==null?'':esc(s.reps)}" aria-label="Wiederholungen Satz ${i+1}"><button class="chk" data-act="chk" data-ex="${id}" data-i="${i}" aria-label="Satz ${i+1} abhaken"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`).join('')}</div>
@@ -798,7 +799,7 @@ function daySheet(d){const ss=sessions.filter(s=>s.date===d);if(!ss.length)retur
  <div class="row"><button class="ghost red" data-act="del" data-id="${esc(s.id)}">Training löschen</button></div></div>`).join('')+`<button class="ghost" data-act="close" style="width:100%">Schließen</button>`)}
 
 /* Plan */
-function planList(){const p=curPlan()[planDay];return`<section class="card">${p.length?'':`<p class="mut" style="margin:0">Für ${DAYS[planDay]} gibt es noch keine Übungen.</p>`}<div class="list">${p.map((e,i)=>`<div class="pr"><div>${esc(e.name)}<small>${esc(e.variants.map(v=>(e.variants.length>1||!['standard',e.name.toLowerCase()].includes(v.name.toLowerCase())?v.name+', ':'')+pl(v.start.length,'Satz','Sätze')+(v.range?', '+rangeTxt(v):'')).join(' · '))}</small></div><div class="pb"><button data-act="mv" data-i="${i}" data-d="-1" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-act="mv" data-i="${i}" data-d="1" aria-label="Nach unten" ${i<p.length-1?'':'disabled'}>↓</button><button data-act="edit" data-i="${i}">Ändern</button></div></div>`).join('')}</div>
+function planList(){const p=curPlan()[planDay];return`<section class="card">${p.length?'':`<p class="mut" style="margin:0">Für ${DAYS[planDay]} gibt es noch keine Übungen.</p>`}<div class="list">${p.map((e,i)=>`<div class="pr"><div>${esc(e.name)}<small>${esc(e.variants.map(v=>v.name+' '+v.start.length+'x'+(v.range?', '+rangeTxt(v):'')).join(' · '))}</small></div><div class="pb"><button data-act="mv" data-i="${i}" data-d="-1" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-act="mv" data-i="${i}" data-d="1" aria-label="Nach unten" ${i<p.length-1?'':'disabled'}>↓</button><button data-act="edit" data-i="${i}">Ändern</button></div></div>`).join('')}</div>
  <div class="row"><button class="ghost" data-act="edit">Übung hinzufügen</button></div></section>`}
 /* Varianten werden eigene Übungen. Die erste behält die alte ID, die Einträge ziehen im selben Schritt mit um. */
 function splitNames(e,used){return e.variants.map(v=>{const a=v.name.trim(),l=a.toLowerCase(),n=e.name.toLowerCase();
@@ -858,16 +859,16 @@ function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){o=null}
 function editSheet(i){const p=curPlan()[planDay];const ex=i==null?{id:planDay[0]+Date.now().toString(36),name:'',variants:[V('a','Standard',S(2,null,null))]}:clone(p[i]);editing={i,ex};drawEdit()}
 function drawEdit(){const ex=editing.ex;
  openSheet(`<h2>${editing.i==null?'Neue Übung':'Übung ändern'}</h2><label>Name<input id="pe-name" value="${esc(ex.name)}"></label>
- ${ex.variants.map((v,i)=>`<fieldset class="vf ${ex.variants.length>1?'':'one'}">${ex.variants.length>1?`<legend>Variante ${i+1}</legend><label>Name der Variante<input id="pe-${i}-n" value="${esc(v.name)}"></label>`:''}<label>Notiz zu Maschine oder Einstellung<input id="pe-${i}-h" value="${esc(v.hint)}"></label>
+ ${ex.variants.map((v,i)=>`<fieldset class="vf"><legend>${ex.variants.length>1?'Variante '+(i+1):'Details'}</legend><label>Name der Variante<input id="pe-${i}-n" value="${esc(v.name)}"></label><label>Notiz zu Maschine oder Einstellung<input id="pe-${i}-h" value="${esc(v.hint)}"></label>
  <div class="g3"><label>Sätze<input id="pe-${i}-s" inputmode="numeric" value="${v.start.length}"></label><label>Start kg<input id="pe-${i}-k" inputmode="decimal" value="${esc(fmtIn(v.start[0]?.[0]))}"></label><label>Start Wdh.<input id="pe-${i}-r" inputmode="numeric" value="${v.start[0]?.[1]??''}"></label></div>
  <div class="g3"><label>Wdh. von<input id="pe-${i}-lo" inputmode="numeric" placeholder="z. B. 6" value="${esc(v.range?.[0])}"></label><label>Wdh. bis<input id="pe-${i}-hi" inputmode="numeric" placeholder="z. B. 10" value="${esc(v.range?.[1])}"></label><label>Mehr kg<input id="pe-${i}-st" inputmode="decimal" placeholder="2,5" value="${esc(fmtIn(v.step))}"></label></div>
  <p class="note">Schaffst du in jedem Satz die oberen Wiederholungen, schlägt die App beim nächsten Mal mehr Gewicht vor. Lässt du "von" und "bis" leer, gibt es keinen Vorschlag.</p>
  ${ex.variants.length>1?`<div class="row"><button class="ghost red" data-act="pe-rmv" data-i="${i}">Variante entfernen</button></div>`:''}</fieldset>`).join('')}
- ${ex.variants.length>1?'<button class="ghost" data-act="pe-addv" style="width:100%">Variante hinzufügen</button>':''}
+ <button class="ghost" data-act="pe-addv" style="width:100%">Variante hinzufügen</button>
  <div class="row"><button class="btn" data-act="pe-save">Speichern</button></div>
  <div class="row">${editing.i!=null?`<button class="ghost red" data-act="pe-del">Übung löschen</button>`:''}<button class="ghost" data-act="close">Abbrechen</button></div>`)}
 function readEdit(){const ex=editing.ex;let half=false;ex.name=$('#pe-name').value.trim();
- ex.variants.forEach((v,i)=>{if($('#pe-'+i+'-n'))v.name=$('#pe-'+i+'-n').value.trim()||'Standard';v.hint=$('#pe-'+i+'-h').value.trim();
+ ex.variants.forEach((v,i)=>{v.name=$('#pe-'+i+'-n').value.trim()||'Standard';v.hint=$('#pe-'+i+'-h').value.trim();
   const s=Math.min(10,Math.max(1,int($('#pe-'+i+'-s').value)||1)),k=num($('#pe-'+i+'-k').value),r=int($('#pe-'+i+'-r').value);
   const o=v.start;if(!(o.length===s&&(o[0]?.[0]??null)===k&&(o[0]?.[1]??null)===r))v.start=S(s,k,r);
   const lo=int($('#pe-'+i+'-lo').value),hi=int($('#pe-'+i+'-hi').value),st=num($('#pe-'+i+'-st').value);delete v.range;delete v.step;
