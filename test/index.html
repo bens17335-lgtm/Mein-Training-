@@ -271,6 +271,16 @@ body::before{display:none}
 .seg.gl button{position:relative;transition:color .2s}
 .seg.gl button.on{background:none;box-shadow:none}
 .seg.gl.drag>i,.seg.gl:has(button.on.sq)>i{scale:1.04 1.1}
+/* iOS rechnet beim Datumsfeld den Innenabstand zur Breite dazu. Deshalb sitzt der Abstand innen am Text. */
+.meta input,input[type=date]{height:46px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;max-width:100%;padding:0}
+input[type=date]::-webkit-date-and-time-value{margin:0 12px;text-align:left}
+input[type=date]::-webkit-datetime-edit{padding-left:12px}
+input[type=date]::-webkit-calendar-picker-indicator{margin-right:12px}
+.nb{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:8px 0 -8px;padding:0 12px 0 8px;border-radius:99px;font-size:.8235rem;font-weight:600;color:var(--mut)}
+.nb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nb.on{color:var(--ink)}
+.ent p{margin:4px 0 0;font-size:.8235rem;white-space:pre-wrap;overflow-wrap:anywhere}
 /* Pausentimer als Insel am oberen Rand. Breite und Höhe setzt eine Feder. */
 #isle{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 11px);transform:translateX(-50%);z-index:20;width:120px;height:42px;max-width:calc(100vw - 20px);border-radius:21px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 60px),#050507;border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 40px rgba(0,0,0,.6);visibility:hidden;opacity:0;scale:.5;translate:0 -60px;transition:opacity .2s,scale .45s cubic-bezier(.3,1.35,.5,1),translate .45s cubic-bezier(.3,1.25,.5,1),visibility 0s .45s}
 #isle.on{visibility:visible;opacity:1;scale:1;translate:0 0;transition-delay:0s}
@@ -522,7 +532,9 @@ function exCard(e){
  ${st.up?`<div class="up"><p>Letztes Mal hast du in jedem Satz mindestens ${v.range[1]} Wiederholungen geschafft. Vorschlag für heute: ${esc(fmt(v.step))} kg mehr, ab ${v.range[0]} Wiederholungen.</p><button class="ghost" data-act="stay" data-ex="${id}">Altes Gewicht nehmen</button></div>`:v.range?`<p class="last">Ziel: ${esc(rangeTxt(v))} Bei ${pl(v.start.length,'Satz','Sätzen')} mit ${v.range[1]} Wiederholungen schlägt die App beim nächsten Mal ${esc(fmt(v.step))} kg mehr vor.</p>`:''}
  <div class="sets"><div class="sh"><span>Satz</span><span>kg</span><span>Wdh.</span><span></span></div>
  ${st.sets.map((s,i)=>`<div class="sr ${s.done?'done':''}"><span class="no">${i+1}</span><input inputmode="decimal" autocomplete="off" data-f="kg" data-ex="${id}" data-i="${i}" value="${esc(fmtIn(s.kg))}" aria-label="Gewicht Satz ${i+1}"><input inputmode="numeric" autocomplete="off" data-f="reps" data-ex="${id}" data-i="${i}" value="${s.reps==null?'':esc(s.reps)}" aria-label="Wiederholungen Satz ${i+1}"><button class="chk" data-act="chk" data-ex="${id}" data-i="${i}" aria-label="Satz ${i+1} abhaken"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`).join('')}</div>
- <div class="row"><button class="ghost" data-act="addset" data-ex="${id}">Satz hinzufügen</button>${st.sets.length>1?`<button class="ghost" data-act="rmset" data-ex="${id}">Satz entfernen</button>`:''}</div></section>`}
+ <div class="row"><button class="ghost" data-act="addset" data-ex="${id}">Satz hinzufügen</button>${st.sets.length>1?`<button class="ghost" data-act="rmset" data-ex="${id}">Satz entfernen</button>`:''}</div>
+ <button class="nb ${st.note!=null?'on':''}" data-act="note" data-ex="${id}" aria-expanded="${st.note!=null}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>Notiz</button>
+ ${st.note!=null?`<textarea class="nt" data-note="${id}" rows="2" maxlength="500" aria-label="Notiz zu ${esc(e.name)}" placeholder="z. B. Sitz auf 4, Griff weiter">${esc(st.note)}</textarea>`:''}</section>`}
 function renderWorkout(){
  const d=draft.day;
  halt();if(moving())settle();pageEls.forEach(e=>e.classList.remove('flow'));
@@ -537,11 +549,13 @@ function seg2(e,v){const o=e.variants.map(x=>[x.id,x.name,`data-act="var" data-e
  return o.length===2?seg(o,v.id,'','sm'):`<div class="seg sm">${o.map(([k,l,a])=>`<button ${a} class="${k===v.id?'on':''}">${esc(l)}</button>`).join('')}</div>`}
 function rerenderEx(id){const e=findEx(id);const el=document.getElementById('ex-'+id);if(e&&el)el.outerHTML=exCard(e.e)}
 function finish(){
- const entries=[];
+ const entries=[],loose=[];
  for(const e of curPlan()[draft.day]){const st=draft.ex[e.id];if(!st)continue;const sets=st.sets.filter(s=>s.done&&s.kg!=null).map(s=>[s.kg,s.reps==null?0:s.reps]);
-  if(sets.length){const v=e.variants.find(x=>x.id===st.v)||e.variants[0];entries.push({ex:e.id,v:v.id,n:e.name,vn:v.name,sets})}}
+  const n=(st.note||'').trim();
+  if(sets.length){const v=e.variants.find(x=>x.id===st.v)||e.variants[0];const o={ex:e.id,v:v.id,n:e.name,vn:v.name,sets};if(n)o.note=n;entries.push(o)}else if(n)loose.push(e.name+': '+n)}
  if(!entries.length){toast('Hake mindestens einen Satz ab.');return}
- const bw=num(draft.bw);const s={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:draft.date||today(),day:draft.day,entries,ts:Date.now()};if(bw)s.bw=bw;const note=(draft.note||'').trim();if(note)s.note=note;
+ const bw=num(draft.bw);const s={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:draft.date||today(),day:draft.day,entries,ts:Date.now()};if(bw)s.bw=bw;/* Notiz zu einer Übung ohne abgehakten Satz kommt zur Trainingsnotiz */
+ const note=[(draft.note||'').trim(),...loose].filter(Boolean).join('\n');if(note)s.note=note;
  if(!queue({t:'s',id:s.id,d:s}))return;
  draft=null;LS.set('fit.draft',null);stopTimer();tab='home';render();scrollTo(0,0);
  toast('Gespeichert: '+pl(entries.length,'Übung','Übungen')+', '+pl(entries.reduce((a,e)=>a+e.sets.length,0),'Satz','Sätze'))}
@@ -757,7 +771,7 @@ function stepMonth(d){const t=new Date(calYear,calMonth+d,1);calYear=t.getFullYe
  const el=$('#bigmo');if(el.animate)el.animate(calm()?[{opacity:0},{opacity:1}]:[{opacity:0,transform:`translateX(${d*48}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})}
 function daySheet(d){const ss=sessions.filter(s=>s.date===d);if(!ss.length)return closeSheet();
  openSheet(`<h2>${esc(parseD(d).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h2>`+ss.map(s=>`<div class="card" style="margin-bottom:12px"><div class="exh"><span class="tag ${s.day}">${DAYS[s.day]}</span><span class="mut" style="font-size:0.8235rem">${s.bw?esc(fmt(s.bw))+' kg Körpergewicht':''}</span></div>
- ${(s.entries||[]).map(e=>`<div class="ent">${esc(labelOf(e.ex,e.v,e.n,e.vn))}<small>${esc(setTxt(e.sets))}</small></div>`).join('')}
+ ${(s.entries||[]).map(e=>`<div class="ent">${esc(labelOf(e.ex,e.v,e.n,e.vn))}<small>${esc(setTxt(e.sets))}</small>${e.note?`<p>${esc(e.note)}</p>`:''}</div>`).join('')}
  ${s.note?`<div class="ent">Notiz<small style="white-space:pre-wrap">${esc(s.note)}</small></div>`:''}
  <div class="row"><button class="ghost red" data-act="del" data-id="${esc(s.id)}">Training löschen</button></div></div>`).join('')+`<button class="ghost" data-act="close" style="width:100%">Schließen</button>`)}
 
@@ -805,7 +819,7 @@ function cleanPlan(p){if(!p||!Array.isArray(p.torso)||!Array.isArray(p.limbs))re
  const day=l=>l.filter(e=>e&&str(e.id)&&str(e.name)&&Array.isArray(e.variants)).map(e=>({id:str(e.id),name:str(e.name),variants:e.variants.filter(v=>v&&str(v.id)).map(v=>{const st=cleanSets(v.start);return{id:str(v.id),name:str(v.name)||'Standard',start:st.length?st:S(1,null,null),hint:str(v.hint),...cleanRange(v)}})})).filter(e=>e.variants.length);
  return{torso:day(p.torso),limbs:day(p.limbs)}}
 function cleanSession(s){if(!s||!str(s.id)||!/^\d{4}-\d\d-\d\d$/.test(s.date)||!Object.hasOwn(DAYS,s.day)||!Array.isArray(s.entries))return null;
- const o={id:str(s.id),date:s.date,day:s.day,ts:isNum(s.ts)&&s.ts||0,entries:s.entries.filter(e=>e&&str(e.ex)).map(e=>({ex:str(e.ex),v:str(e.v),n:str(e.n),vn:str(e.vn),sets:cleanSets(e.sets)})).filter(e=>e.sets.length)};
+ const o={id:str(s.id),date:s.date,day:s.day,ts:isNum(s.ts)&&s.ts||0,entries:s.entries.filter(e=>e&&str(e.ex)).map(e=>({ex:str(e.ex),v:str(e.v),n:str(e.n),vn:str(e.vn),sets:cleanSets(e.sets),...(str(e.note)?{note:str(e.note)}:{})})).filter(e=>e.sets.length)};
  if(typeof s.bw==='number'&&isFinite(s.bw))o.bw=s.bw;if(str(s.note))o.note=str(s.note);return o}
 function cleanLift(l){return l&&str(l.id)&&str(l.name)&&!LIFTS.some(L=>L.id===l.id)?{id:str(l.id),name:str(l.name),plus:!!l.plus}:null}
 function cleanPr(r,known){return r&&str(r.id)&&known.some(L=>L.id===r.lift)&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&Number.isFinite(r.kg)&&r.kg>=0&&Number.isInteger(r.reps)&&r.reps>0?{id:str(r.id),lift:r.lift,date:r.date,kg:r.kg,reps:r.reps,ts:Number.isFinite(r.ts)?r.ts:0}:null}
@@ -928,6 +942,7 @@ function render(){if(draft){renderWorkout();wakeNote();wake();if(draft.ask)setIs
 document.addEventListener('input',e=>{const t=e.target;
  if(draft&&t.dataset.f){const st=draft.ex[t.dataset.ex];const s=st&&st.sets[+t.dataset.i];if(!s)return;if(t.dataset.f==='kg')s.kg=num(t.value);else s.reps=int(t.value);saveDraft()}
  else if(draft&&t.id==='w-bw'){draft.bw=t.value;saveDraft()}
+ else if(draft&&t.dataset.note){const st=draft.ex[t.dataset.note];if(st){st.note=t.value;saveDraft()}}
  else if(draft&&t.id==='w-note'){draft.note=t.value;saveDraft()}
  else if(draft&&t.id==='w-date'){draft.date=t.value||today();saveDraft()}});
 document.addEventListener('change',e=>{const t=e.target;
@@ -944,9 +959,10 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,ex=b.dataset.ex;
  switch(a){
  case'start':startWorkout(b.dataset.day);break;
- case'var':{if(draft.ex[ex].v===b.dataset.v)break;const o=b.closest('.seg.gl'),c=o&&segAt(o);draft.ex[ex]=fresh(ex,b.dataset.v);saveDraft();rerenderEx(ex);
+ case'var':{if(draft.ex[ex].v===b.dataset.v)break;const o=b.closest('.seg.gl'),c=o&&segAt(o);{const n=draft.ex[ex].note;draft.ex[ex]=fresh(ex,b.dataset.v);if(n!=null)draft.ex[ex].note=n};saveDraft();rerenderEx(ex);
   const n=o&&document.querySelector('#ex-'+CSS.escape(ex)+' .seg.gl');if(n)segTo(n,[...n.querySelectorAll('button')].findIndex(x=>x.classList.contains('on')),c);break}
  case'stay':{const st=draft.ex[ex];st.sets=prefill(ex,st.v);st.up=false;saveDraft();rerenderEx(ex);break}
+ case'note':{const st=draft.ex[ex],open=st.note==null;if(!open&&st.note.trim()){b.closest('.ex').querySelector('.nt').focus();break}if(open)st.note='';else delete st.note;saveDraft();rerenderEx(ex);if(open)document.getElementById('ex-'+ex).querySelector('.nt').focus();break}
  case'chk':{const s=draft.ex[ex].sets[+b.dataset.i];s.done=!s.done;saveDraft();rerenderEx(ex);if(s.done)pause(ex);else if(draft.first)setIsle(null);break}
  case'addset':{const st=draft.ex[ex];const l=st.sets.at(-1)||{kg:null,reps:null};st.sets.push({kg:l.kg,reps:l.reps,done:false});saveDraft();rerenderEx(ex);break}
  case'rmset':{draft.ex[ex].sets.pop();saveDraft();rerenderEx(ex);break}
