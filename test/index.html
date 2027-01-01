@@ -155,7 +155,7 @@ svg.ch .ax{fill:var(--mut);font-size:11px}
 
 <div id="isle" role="group" aria-label="Pausentimer">
 <div class="iv" data-v="tc"><button class="tc" data-t="open" aria-label="Pause ändern"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="arc" cx="12" cy="12" r="9" pathLength="1"/></svg><span class="tt">2:00</span></button></div>
-<div class="iv wide" data-v="pick"><div class="ic"><span id="i-t"></span><span id="i-l"></span></div><div id="i-r"></div><div class="ip"><button data-t="ok">Fertig</button><button class="ix" data-t="x" aria-label="Pause überspringen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="big"></b></div></div>
+<div class="iv wide" data-v="pick"><div class="ic"><span id="i-t"></span></div><div id="i-r"></div><div class="ip"><button data-t="ok" id="i-ok">Timer starten</button><button class="ix" data-t="x" aria-label="Pause überspringen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b class="big"></b></div></div>
 <div class="iv wide" data-v="ask"><div class="ih"><span>Pause für den Rest des Trainings?</span><b class="tt">2:00</b></div><div class="ir"><button class="pri" data-t="keep"></button><button data-t="old"></button></div></div>
 </div>
 
@@ -567,7 +567,7 @@ const TICK=10;
 function ruler(host,sec,label,live,save){
  host.innerHTML=`<div class="rul"><div class="rs" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="10" aria-valuemax="300">${[0,...RESTS].map(s=>`<i>${s%60?'':`<b>${s/60}</b>`}</i>`).join('')}</div></div>`;
  const el=host.querySelector('.rs'),tk=[...el.children];let t,ready=false;
- const paint=(i,hot)=>{el._i=i;tk.forEach((x,k)=>{x.classList.toggle('a',k<=i);x.classList.toggle('now',hot&&k===i)});el.setAttribute('aria-valuenow',i*10);el.setAttribute('aria-valuetext',mmss(i*10)+' Minuten');live(i*10)};
+ const paint=(i,hot)=>{el._i=i;tk.forEach((x,k)=>{x.classList.toggle('a',k<=i);x.classList.toggle('now',hot&&k===i)});el.setAttribute('aria-valuenow',i*10);el.setAttribute('aria-valuetext',mmss(i*10)+' Minuten');live(i*10,hot)};
  const go=(i,smooth)=>el.scrollTo({left:i*TICK,behavior:smooth&&!calm()?'smooth':'instant'});
  el.addEventListener('scroll',()=>{if(!ready||!el.clientWidth)return;const i=Math.max(1,Math.min(RESTS.length,Math.round(el.scrollLeft/TICK)));if(i!==el._i)paint(i,true);
   clearTimeout(t);t=setTimeout(()=>{tk.forEach(x=>x.classList.remove('now'));save(el._i*10)},180)},{passive:true});
@@ -580,37 +580,43 @@ function ruler(host,sec,label,live,save){
  return{set,val:()=>el._i*10,stop:()=>clearTimeout(t)}}
 const isle=$('#isle');
 const iw=spring(120,x=>isle.style.width=x.toFixed(1)+'px'),ih=spring(42,x=>{isle.style.height=x.toFixed(1)+'px';isle.style.borderRadius=Math.min(34,x/2).toFixed(1)+'px'});
-let tStart=0,tLen=1,iMode=null,hideT;
+let tStart=0,tLen=1,iMode=null,hideT,dirty=false;
 const restNow=()=>draft.alt??draft.rest??settings.rest;
 const exDone=id=>{const st=draft.ex[id];return!!st&&st.sets.every(s=>s.done)};
 function setIsle(m){clearTimeout(hideT);const was=iMode;iMode=m;isle.classList.toggle('on',!!m);if(!m){isle.classList.remove('end');return}
- if(m==='pick'){$('#i-t').textContent=draft.first?'Pause für alle Übungen':'Pause für diese Übung';if(was!=='pick')pick.set(restNow())}
+ if(m==='pick'){$('#i-t').textContent=draft.first?'Pause für alle Übungen':'Pause für diese Übung';if(was!=='pick'){dirty=false;pick.set(restNow())}big()}
  if(m==='ask'){isle.querySelector('[data-t=keep]').textContent=mmss(draft.alt)+' behalten';isle.querySelector('[data-t=old]').textContent='Wieder '+mmss(draft.rest)}
  isle.querySelectorAll('.iv').forEach(v=>{const on=v.dataset.v===m;v.classList.toggle('on',on);v.inert=!on;if(on){const w=v.offsetWidth+2,h=v.offsetHeight+2,o={z:m==='tc'?.85:.72,r:.42};if(was){iw.to(w,o);ih.to(h,o)}else{iw.set(w);ih.set(h)}}})}
+/* Große Zeit: beim Auswählen die gewählte Zeit, sonst die Restzeit */
+function big(){const sel=dirty||!!(draft&&draft.first);$('#isle .big').textContent=sel?mmss(pick.val()):leftTxt;$('#i-ok').textContent=sel?'Timer starten':'Fertig'}
+let leftTxt='';
 function rest(){setIsle(draft&&draft.ask?'ask':tInt?'tc':null)}
 function tick(){const now=Date.now(),left=Math.max(0,Math.round((tEnd-now)/1000)),over=left<=0;
  isle.classList.toggle('end',over);isle.querySelectorAll('.tt').forEach(t=>t.textContent=over?'Los!':mmss(left));
- $('#i-l').textContent=over?'Los!':'noch '+mmss(left);
+ leftTxt=over?'Los!':mmss(left);if(iMode==='pick')big();
  isle.querySelector('.arc').style.strokeDashoffset=over?0:1-Math.max(0,Math.min(1,(tEnd-now)/tLen));
- if(over&&tInt){clearInterval(tInt);tInt=null;beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}clearTimeout(hideT);if(iMode==='tc')hideT=setTimeout(()=>{if(!tInt&&iMode==='tc')setIsle(null)},4000)}}
+ if(over&&tInt){clearInterval(tInt);tInt=null;beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}clearTimeout(hideT);hideT=setTimeout(()=>{if(!tInt&&(iMode==='tc'||iMode==='pick'&&!dirty&&!draft.first))rest()},4000)}}
 function runTo(end){tEnd=end;tLen=Math.max(1000,tEnd-tStart);if(!tInt&&tEnd>Date.now())tInt=setInterval(tick,250);tick()}
 function startTimer(sec){try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}ac&&ac.resume&&ac.resume()}catch(e){}
  clearInterval(tInt);tInt=null;tStart=Date.now();runTo(tStart+sec*1000)}
 function stopTimer(){clearInterval(tInt);pick.stop();tInt=null;setIsle(null)}
 /* Nach jedem Haken */
 function pause(ex){const d=draft;d.lastEx=ex;
- if(d.rest==null){d.rest=settings.rest;d.first=true;saveDraft();startTimer(d.rest);setIsle('pick');return}
+ /* Beim ersten Satz startet der Timer erst mit dem Knopf. Wer stattdessen den nächsten Satz abhakt, nimmt die gewählte Zeit. */
+ if(d.first&&iMode==='pick'){choose();startTimer(d.rest);rest();return}
+ if(d.rest==null||d.first){d.first=true;saveDraft();setIsle('pick');return}
  if(d.alt!=null&&d.altEx!==ex)d.ask=true;startTimer(restNow());askIfDone()}
 function askIfDone(){const d=draft;if(d.alt!=null&&d.altEx===d.lastEx&&exDone(d.altEx)&&!Object.keys(d.ex).every(k=>!findEx(k)||exDone(k)))d.ask=true;saveDraft();rest()}
-function setRest(sec){const d=draft;if(!d||sec===restNow())return;
- if(d.first){d.rest=settings.rest=sec;LS.set('fit.settings',settings)}else{d.alt=sec===d.rest?null:sec;d.altEx=d.lastEx;d.ask=false}
- saveDraft();runTo(tStart+sec*1000)}
-function closePick(){pick.stop();setRest(pick.val());draft.first=false;askIfDone()}
+function choose(){const d=draft,sec=pick.val();pick.stop();
+ if(d.first){d.first=false;d.rest=settings.rest=sec;LS.set('fit.settings',settings)}else if(sec!==restNow()){d.alt=sec===d.rest?null:sec;d.altEx=d.lastEx;d.ask=false}
+ dirty=false;saveDraft()}
+/* go: Timer mit der gewählten Zeit neu starten. Sonst bleibt alles, wie es war. */
+function closePick(go){if(go&&(dirty||draft.first)){choose();startTimer(restNow())}dirty=false;askIfDone()}
 function answer(keep){const d=draft;if(keep)d.rest=d.alt;d.alt=null;d.ask=false;saveDraft();
  if(!keep&&d.altEx!==d.lastEx&&tInt)runTo(tStart+d.rest*1000);rest()}
-const pick=ruler($('#i-r'),settings.rest,'Pause',s=>$('.ip .big').textContent=mmss(s),s=>{if(iMode==='pick')setRest(s)});
-function isleTap(v){if(v==='open')setIsle('pick');else if(v==='ok')closePick();else if(v==='keep'||v==='old')answer(v==='keep');
- else if(v==='x'){clearInterval(tInt);tInt=null;closePick();clearInterval(tInt);tInt=null;rest()}}
+const pick=ruler($('#i-r'),settings.rest,'Pause',(s,hot)=>{if(hot)dirty=true;if(iMode==='pick')big()},()=>{});
+function isleTap(v){if(v==='open')setIsle('pick');else if(v==='ok')closePick(true);else if(v==='keep'||v==='old')answer(v==='keep');
+ else if(v==='x'){clearInterval(tInt);tInt=null;if(draft.first)choose();closePick()}}
 
 /* Verlauf */
 const charts={};
@@ -916,7 +922,7 @@ function renderMain(){
  TABS.forEach(t=>stale.add(t));fill(tab);const i=TABS.indexOf(tab);
  if(!moving()){$('#work').innerHTML='';pageEls.forEach((e,k)=>e.classList.toggle('flow',k===i));if(!drag||!drag.on){sb.set(i);markTab(i)}}
  $('#tabs').classList.remove('hide');prepare()}
-function render(){if(draft){renderWorkout();wakeNote();wake();if(draft.ask)setIsle('ask')}else{unwake();renderMain()}}
+function render(){if(draft){renderWorkout();wakeNote();wake();if(draft.ask)setIsle('ask');else if(draft.first)setIsle('pick')}else{unwake();renderMain()}}
 
 /* Eingaben */
 document.addEventListener('input',e=>{const t=e.target;
@@ -932,7 +938,7 @@ function arm(key,btn,label){if(armed===key){armed=null;return true}armed=key;btn
 document.addEventListener('click',e=>{
  const tb=e.target.closest('#tabs button');if(tb){if(!dragged){if(tb.dataset.tab==='kalender'&&tab==='kalender'&&calMonth!=null&&!moving())closeMonth();else goTab(tb.dataset.tab)}dragged=false;return}
  if(e.target.closest('#isle')){const t=e.target.closest('#isle button');if(t)isleTap(t.dataset.t);return}
- if(iMode==='pick'&&draft)closePick();
+ if(iMode==='pick'&&draft&&!draft.first)closePick();
  if(e.target===$('#sheet')){closeSheet();return}
  if(segDragged){segDragged=false;if(e.target.closest('.seg.gl'))return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,ex=b.dataset.ex;
@@ -941,7 +947,7 @@ document.addEventListener('click',e=>{
  case'var':{if(draft.ex[ex].v===b.dataset.v)break;const o=b.closest('.seg.gl'),c=o&&segAt(o);draft.ex[ex]=fresh(ex,b.dataset.v);saveDraft();rerenderEx(ex);
   const n=o&&document.querySelector('#ex-'+CSS.escape(ex)+' .seg.gl');if(n)segTo(n,[...n.querySelectorAll('button')].findIndex(x=>x.classList.contains('on')),c);break}
  case'stay':{const st=draft.ex[ex];st.sets=prefill(ex,st.v);st.up=false;saveDraft();rerenderEx(ex);break}
- case'chk':{const s=draft.ex[ex].sets[+b.dataset.i];s.done=!s.done;saveDraft();rerenderEx(ex);if(s.done)pause(ex);break}
+ case'chk':{const s=draft.ex[ex].sets[+b.dataset.i];s.done=!s.done;saveDraft();rerenderEx(ex);if(s.done)pause(ex);else if(draft.first)setIsle(null);break}
  case'addset':{const st=draft.ex[ex];const l=st.sets.at(-1)||{kg:null,reps:null};st.sets.push({kg:l.kg,reps:l.reps,done:false});saveDraft();rerenderEx(ex);break}
  case'rmset':{draft.ex[ex].sets.pop();saveDraft();rerenderEx(ex);break}
  case'finish':finish();break;
