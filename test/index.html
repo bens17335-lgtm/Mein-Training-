@@ -281,6 +281,16 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-right:13px}
 .nb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nb.on{color:var(--ink)}
 .ent p{margin:5px 0 0;font-size:.8235rem;white-space:pre-wrap;overflow-wrap:anywhere}
+/* Aufgeräumt */
+.savestate:not(.warn){display:none}
+.vf.one{border:0;background:none;padding:0;margin:0}
+.fold{display:flex;align-items:center;gap:8px;padding:8px 13px 8px 21px}
+.fold .nb{margin:0;flex:none}
+.exh .nb{margin:-13px -13px -13px 0;padding:0 13px}
+.fx{flex:1;display:flex;align-items:center;gap:13px;min-height:44px;text-align:left}
+.fx svg{flex:none;width:21px;height:21px;fill:none;stroke:var(--grn);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fx b,.fx small{display:block}
+.fx small{font-size:.7647rem;font-weight:500;color:var(--mut);overflow-wrap:anywhere}
 /* Fibonacci-Raster: Abstände sind nur 1, 2, 3, 5, 8, 13, 21, 34, 55, 89 oder 144 px.
    8 zwischen Kleinem, 13 zwischen Gruppen, 21 in Karten, 34 zwischen Abschnitten. */
 .page .card:has(>h2){margin-top:34px}
@@ -387,7 +397,7 @@ function queue(...ops){const s0=sessions,p0=plan,r0=prs,l0=ownLifts;ops.forEach(
  const ok=LS.set('fit.cache.sessions',sessions)&&LS.set('fit.cache.plan',plan)&&LS.set('fit.cache.prs',prs)&&LS.set('fit.cache.lifts',ownLifts);
  if(!ok){sessions=s0;plan=p0;prs=r0;ownLifts=l0;LS.set('fit.cache.sessions',s0);LS.set('fit.cache.plan',p0);LS.set('fit.cache.prs',r0);LS.set('fit.cache.lifts',l0);toast('Der Speicher ist voll oder gesperrt. Nichts wurde gespeichert.')}
  saveFailed=!ok;if(!draft)renderMain();return ok}
-function status(){document.querySelectorAll('.savestate').forEach(el=>{el.textContent=saveFailed?'Nicht gespeichert':'Gespeichert';el.classList.toggle('warn',saveFailed)})}
+function status(){document.querySelectorAll('.savestate').forEach(el=>{el.textContent='Nicht gespeichert';el.classList.toggle('warn',saveFailed)})}
 function init(){
  sessions=LS.get('fit.cache.sessions',[]);plan=LS.get('fit.cache.plan',null);prs=LS.get('fit.cache.prs',[]);ownLifts=LS.get('fit.cache.lifts',[]);draft=LS.get('fit.draft',null);
  render();
@@ -495,9 +505,9 @@ function compare(){
   rows.push({k,label:labelOf(c.e.ex,c.e.v,c.e.n,c.e.vn),a,cls,txt})}
  return{week:cw,rows,isNow:cw===weekStart(today())}
 }
-function compareHtml(){const c=compare();if(!c)return'<p class="mut" style="margin:0">Trage dein erstes Training ein. Ab der zweiten Woche siehst du hier, bei welchen Übungen du besser oder schlechter warst.</p>';
+function compareHtml(short){const c=compare();if(!c)return'<p class="mut" style="margin:0">Trage dein erstes Training ein. Ab der zweiten Woche siehst du hier, bei welchen Übungen du besser oder schlechter warst.</p>';
  const up=c.rows.filter(r=>r.cls==='up').length,dn=c.rows.filter(r=>r.cls==='dn').length;
- return`<p class="note" style="margin:0 0 5px">${c.isNow?'Diese Woche':'KW '+isoWeek(parseD(c.week))} im Vergleich zum letzten Mal: ${up} besser, ${dn} schlechter. Es zählt der schwerste Satz, bei gleichem Gewicht die Wiederholungen.</p><div class="list">${c.rows.map(r=>`<div class="li"><div>${esc(r.label)}<small>${r.a?esc(fmt(r.a[0])+' kg'+(r.a[1]?' × '+r.a[1]:'')):''}</small></div><span class="d ${r.cls}">${esc(r.txt)}</span></div>`).join('')}</div>`}
+ return`<p class="note" style="margin:0 0 5px">${c.isNow?'Diese Woche':'KW '+isoWeek(parseD(c.week))} im Vergleich zum letzten Mal: ${up} besser, ${dn} schlechter.${short?'':' Es zählt der schwerste Satz, bei gleichem Gewicht die Wiederholungen.'}</p><div class="list">${(short?c.rows.slice(0,3):c.rows).map(r=>`<div class="li"><div>${esc(r.label)}<small>${r.a?esc(fmt(r.a[0])+' kg'+(r.a[1]?' × '+r.a[1]:'')):''}</small></div><span class="d ${r.cls}">${esc(r.txt)}</span></div>`).join('')}</div>${short&&c.rows.length>3?`<button class="ghost" data-act="gocompare" style="width:100%;margin-top:8px">Alle ${c.rows.length} ansehen</button>`:''}`}
 
 /* Heute */
 const inApp=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
@@ -521,8 +531,8 @@ function renderHome(){
  <button class="btn ${nd==='limbs'?'l':''}" data-act="start" data-day="${nd}">${DAYS[nd]} starten</button>
  <button class="alt" data-act="start" data-day="${other}">Stattdessen ${DAYS[other]} trainieren</button></section>
  <div class="stats"><div class="card stat"><b>${wc}</b><span>diese Woche</span></div><div class="card stat"><b>${yc}</b><span>in ${yr}</span></div><div class="card stat"><b>${bw?esc(fmt(bw.bw)):'-'}</b><span>kg Körpergewicht</span></div></div>
- <section class="card"><h2>Besser oder schlechter?</h2>${compareHtml()}</section>
- <section class="card"><h2>Letzte Trainings</h2>${sessions.length?`<div class="list">${sorted().slice(0,6).map(sessLi).join('')}</div>`:'<p class="mut" style="margin:0">Hier stehen deine Trainings, sobald du eins beendet hast.</p>'}</section>`}
+ <section class="card"><h2>Besser oder schlechter?</h2>${compareHtml(true)}</section>
+ <section class="card"><h2>Letzte Trainings</h2>${sessions.length?`<div class="list">${sorted().slice(0,3).map(sessLi).join('')}</div>`:'<p class="mut" style="margin:0">Hier stehen deine Trainings, sobald du eins beendet hast.</p>'}</section>`}
 
 /* Training */
 function startWorkout(day){
@@ -531,8 +541,9 @@ function startWorkout(day){
  draft={day,date:today(),bw:'',ex,t0:Date.now()};saveDraft();render();scrollTo(0,0)}
 function saveDraft(){LS.set('fit.draft',draft)}
 function exCard(e){
- const st=draft.ex[e.id];if(!st)return'';const v=e.variants.find(x=>x.id===st.v)||e.variants[0];const last=lastFor(e.id,v.id);const id=esc(e.id);
- return`<section class="card ex" id="ex-${id}"><div class="exh"><h3>${esc(e.name)}</h3><span class="cnt">${st.sets.filter(s=>s.done).length}/${st.sets.length}</span></div>
+ const st=draft.ex[e.id];if(!st)return'';const v=e.variants.find(x=>x.id===st.v)||e.variants[0];const last=lastFor(e.id,v.id);const id=esc(e.id),done=exDone(e.id);
+ if(done&&!st.open)return`<section class="card ex fold" id="ex-${id}"><button class="fx" data-act="fold" data-ex="${id}" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><b>${esc(e.name)}</b><small>${esc(setTxt(st.sets.map(x=>[x.kg,x.reps])))}</small>${st.note?`<small>${esc(st.note)}</small>`:''}</span></button><button class="nb" data-act="note" data-ex="${id}" aria-label="Notiz zu ${esc(e.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/></svg>Notiz</button></section>`;
+ return`<section class="card ex" id="ex-${id}"><div class="exh"><h3>${esc(e.name)}</h3>${done?`<button class="nb" data-act="fold" data-ex="${id}" aria-expanded="true">Einklappen</button>`:`<span class="cnt">${st.sets.filter(s=>s.done).length}/${st.sets.length}</span>`}</div>
  ${e.variants.length>1?seg2(e,v):''}
  ${v.hint?`<p class="hint">${esc(v.hint)}</p>`:''}
  <p class="last">${last?'Letztes Mal ('+esc(dshort(last.date))+'): '+esc(setTxt(last.sets)):'Noch kein Eintrag. Die Werte kommen aus deinem Plan.'}</p>
@@ -547,13 +558,18 @@ function renderWorkout(){
  halt();if(moving())settle();pageEls.forEach(e=>e.classList.remove('flow'));
  $('#work').innerHTML=`<div class="wk"><button class="x" data-act="cancel">Abbrechen</button><b>${TEST?'<span class="tag test">Test</span> ':''}<span class="tag ${d}">${DAYS[d]}</span></b><button class="f" data-act="finish">Fertig</button></div>
  <section class="card"><div class="meta"><label>Datum<input type="date" id="w-date" value="${esc(draft.date)}"></label><label>Körpergewicht kg<input id="w-bw" inputmode="decimal" autocomplete="off" placeholder="vorher" value="${esc(draft.bw)}"></label></div>
- <p class="note">Hake jeden Satz ab, den du gemacht hast. Die App speichert nur abgehakte Sätze. Nach dem ersten Haken wählst du deine Pause.</p><p class="note" id="w-wake"></p></section>
+ ${sessions.length?'':'<p class="note">Hake jeden Satz ab, den du gemacht hast. Die App speichert nur abgehakte Sätze. Nach dem ersten Haken wählst du deine Pause.</p>'}</section>
  ${curPlan()[d].map(exCard).join('')}
  <section class="card"><label>Notiz zum Training<textarea id="w-note" rows="2" maxlength="500" placeholder="z. B. Schulter zwickt, schlecht geschlafen">${esc(draft.note)}</textarea></label></section>
  <button class="btn ${d==='limbs'?'l':''}" data-act="finish" style="margin-top:5px">Training beenden</button>`;
  $('#tabs').classList.add('hide')}
 function seg2(e,v){const o=e.variants.map(x=>[x.id,x.name,`data-act="var" data-ex="${esc(e.id)}" data-v="${esc(x.id)}"`]);
  return o.length===2?seg(o,v.id,'','sm'):`<div class="seg sm">${o.map(([k,l,a])=>`<button ${a} class="${k===v.id?'on':''}">${esc(l)}</button>`).join('')}</div>`}
+/* Klappt eine Übung auf oder zu. Was darunter liegt, gleitet an den neuen Platz. */
+function foldEx(id){const el=document.getElementById('ex-'+id),l=[];for(let n=el.nextElementSibling;n;n=n.nextElementSibling)l.push([n,n.getBoundingClientRect().top]);
+ rerenderEx(id);const c=document.getElementById('ex-'+id),d=c.getBoundingClientRect().top-$('.wk').getBoundingClientRect().bottom-13;if(d<0)scrollBy(0,d);
+ if(calm()||!c.animate)return;c.animate([{opacity:.3},{opacity:1}],{duration:260,easing:'ease-out'});
+ const p=path(0,0,1,1,.38).xs;for(const[n,y]of l){const g=y-n.getBoundingClientRect().top;n.animate({transform:p.map(t=>`translateY(${(g*(1-t)).toFixed(1)}px)`)},{duration:(p.length-1)/60*1000,easing:'linear'})}}
 function rerenderEx(id){const e=findEx(id);const el=document.getElementById('ex-'+id);if(e&&el)el.outerHTML=exCard(e.e)}
 function finish(){
  const entries=[],loose=[];
@@ -570,10 +586,9 @@ function finish(){
 /* Display bleibt während des Trainings an. iOS gibt die Sperre frei, sobald die App in den Hintergrund geht. */
 let lock=null,lockBusy=false;
 async function wake(){if(!draft||lock||lockBusy||document.hidden||!navigator.wakeLock)return;lockBusy=true;
- try{const l=await navigator.wakeLock.request('screen');if(draft){lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null;wakeNote()})}else l.release()}catch(e){}
- lockBusy=false;wakeNote()}
+ try{const l=await navigator.wakeLock.request('screen');if(draft){lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}else l.release()}catch(e){}
+ lockBusy=false}
 function unwake(){const l=lock;lock=null;if(l)l.release().catch(()=>{})}
-function wakeNote(){const n=$('#w-wake');if(n)n.textContent=lock?'Das Display bleibt an, bis du das Training beendest.':navigator.wakeLock?'':'Dein iOS kann das Display nicht anlassen.'}
 document.addEventListener('visibilitychange',wake);
 document.addEventListener('click',wake);
 
@@ -650,7 +665,7 @@ function drawLine(svg,pts,color){
  const n=pts.length,x=i=>P.l+(n<2?(W-P.l-P.r)/2:i*(W-P.l-P.r)/(n-1)),y=v=>P.t+(hi-v)*(H-P.t-P.b)/(hi-lo);
  let g='';for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,yy=y(v).toFixed(1);g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${yy}" y2="${yy}" class="gl"/><text x="${P.l-6}" y="${+yy+4}" text-anchor="end" class="ax">${esc(short(v))}</text>`}
  const step=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(W/62))));let lastL=-99;
- pts.forEach((p,i)=>{if((i%step===0&&n-1-i>=step/2)||i===n-1){if(i-lastL<step/2)return;lastL=i;g+=`<text x="${x(i).toFixed(1)}" y="${H-8}" text-anchor="middle" class="ax">${esc(p.lab)}</text>`}});
+ pts.forEach((p,i)=>{if((i%step===0&&n-1-i>=step/2)||i===n-1){if(i-lastL<step/2)return;lastL=i;g+=`<text x="${Math.min(x(i),W-21).toFixed(1)}" y="${H-8}" text-anchor="middle" class="ax">${esc(p.lab)}</text>`}});
  const vp=pts.map((p,i)=>p.y==null?null:[x(i),y(p.y)]).filter(Boolean);
  const d=vp.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');
  const gid='g'+svg.id;
@@ -677,7 +692,7 @@ function renderVerlauf(){
  `<section class="card"><h2>Übung pro Woche</h2><div class="cs"><label>Übung<select id="c-key">${`<optgroup label="Torso">${opt('torso')}</optgroup><optgroup label="Limbs">${opt('limbs')}</optgroup>`}</select></label>
  ${seg([['kg','Gewicht','data-act="metric" data-m="kg"'],['vol','Volumen','data-act="metric" data-m="vol"']],chartMetric,'min-width:164px')}</div>
  <svg class="ch" id="c1" role="img" aria-label="Wochenverlauf der Übung"></svg><p class="note" id="c1n"></p></section>
- <section class="card"><h2>Besser oder schlechter?</h2>${compareHtml()}</section>
+ <section class="card" id="cmp"><h2>Besser oder schlechter?</h2>${compareHtml()}</section>
  <section class="card"><h2>Trainings pro Woche</h2><div class="lg"><span><i style="background:var(--t)"></i>Torso</span><span><i style="background:var(--l)"></i>Limbs</span></div>
  <div class="bars">${wks.map(w=>`<div title="KW ${w.lab}: ${w.t+w.l}">${w.t?`<i class="t" style="height:${w.t/mx*100}%"></i>`:''}${w.l?`<i class="l" style="height:${w.l/mx*100}%"></i>`:''}</div>`).join('')}</div>
  <div class="bl">${wks.map(w=>`<span>${w.lab}</span>`).join('')}</div><p class="note">Die letzten 12 Kalenderwochen.</p></section>
@@ -783,7 +798,7 @@ function daySheet(d){const ss=sessions.filter(s=>s.date===d);if(!ss.length)retur
  <div class="row"><button class="ghost red" data-act="del" data-id="${esc(s.id)}">Training löschen</button></div></div>`).join('')+`<button class="ghost" data-act="close" style="width:100%">Schließen</button>`)}
 
 /* Plan */
-function planList(){const p=curPlan()[planDay];return`<section class="card">${p.length?'':`<p class="mut" style="margin:0">Für ${DAYS[planDay]} gibt es noch keine Übungen.</p>`}<div class="list">${p.map((e,i)=>`<div class="pr"><div>${esc(e.name)}<small>${esc(e.variants.map(v=>v.name+' '+v.start.length+'x'+(v.range?', '+rangeTxt(v):'')).join(' · '))}</small></div><div class="pb"><button data-act="mv" data-i="${i}" data-d="-1" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-act="mv" data-i="${i}" data-d="1" aria-label="Nach unten" ${i<p.length-1?'':'disabled'}>↓</button><button data-act="edit" data-i="${i}">Ändern</button></div></div>`).join('')}</div>
+function planList(){const p=curPlan()[planDay];return`<section class="card">${p.length?'':`<p class="mut" style="margin:0">Für ${DAYS[planDay]} gibt es noch keine Übungen.</p>`}<div class="list">${p.map((e,i)=>`<div class="pr"><div>${esc(e.name)}<small>${esc(e.variants.map(v=>(e.variants.length>1||!['standard',e.name.toLowerCase()].includes(v.name.toLowerCase())?v.name+', ':'')+pl(v.start.length,'Satz','Sätze')+(v.range?', '+rangeTxt(v):'')).join(' · '))}</small></div><div class="pb"><button data-act="mv" data-i="${i}" data-d="-1" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-act="mv" data-i="${i}" data-d="1" aria-label="Nach unten" ${i<p.length-1?'':'disabled'}>↓</button><button data-act="edit" data-i="${i}">Ändern</button></div></div>`).join('')}</div>
  <div class="row"><button class="ghost" data-act="edit">Übung hinzufügen</button></div></section>`}
 /* Varianten werden eigene Übungen. Die erste behält die alte ID, die Einträge ziehen im selben Schritt mit um. */
 function splitNames(e,used){return e.variants.map(v=>{const a=v.name.trim(),l=a.toLowerCase(),n=e.name.toLowerCase();
@@ -843,16 +858,16 @@ function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){o=null}
 function editSheet(i){const p=curPlan()[planDay];const ex=i==null?{id:planDay[0]+Date.now().toString(36),name:'',variants:[V('a','Standard',S(2,null,null))]}:clone(p[i]);editing={i,ex};drawEdit()}
 function drawEdit(){const ex=editing.ex;
  openSheet(`<h2>${editing.i==null?'Neue Übung':'Übung ändern'}</h2><label>Name<input id="pe-name" value="${esc(ex.name)}"></label>
- ${ex.variants.map((v,i)=>`<fieldset class="vf"><legend>${ex.variants.length>1?'Variante '+(i+1):'Details'}</legend><label>Name der Variante<input id="pe-${i}-n" value="${esc(v.name)}"></label><label>Notiz zu Maschine oder Einstellung<input id="pe-${i}-h" value="${esc(v.hint)}"></label>
+ ${ex.variants.map((v,i)=>`<fieldset class="vf ${ex.variants.length>1?'':'one'}">${ex.variants.length>1?`<legend>Variante ${i+1}</legend><label>Name der Variante<input id="pe-${i}-n" value="${esc(v.name)}"></label>`:''}<label>Notiz zu Maschine oder Einstellung<input id="pe-${i}-h" value="${esc(v.hint)}"></label>
  <div class="g3"><label>Sätze<input id="pe-${i}-s" inputmode="numeric" value="${v.start.length}"></label><label>Start kg<input id="pe-${i}-k" inputmode="decimal" value="${esc(fmtIn(v.start[0]?.[0]))}"></label><label>Start Wdh.<input id="pe-${i}-r" inputmode="numeric" value="${v.start[0]?.[1]??''}"></label></div>
  <div class="g3"><label>Wdh. von<input id="pe-${i}-lo" inputmode="numeric" placeholder="z. B. 6" value="${esc(v.range?.[0])}"></label><label>Wdh. bis<input id="pe-${i}-hi" inputmode="numeric" placeholder="z. B. 10" value="${esc(v.range?.[1])}"></label><label>Mehr kg<input id="pe-${i}-st" inputmode="decimal" placeholder="2,5" value="${esc(fmtIn(v.step))}"></label></div>
  <p class="note">Schaffst du in jedem Satz die oberen Wiederholungen, schlägt die App beim nächsten Mal mehr Gewicht vor. Lässt du "von" und "bis" leer, gibt es keinen Vorschlag.</p>
  ${ex.variants.length>1?`<div class="row"><button class="ghost red" data-act="pe-rmv" data-i="${i}">Variante entfernen</button></div>`:''}</fieldset>`).join('')}
- <button class="ghost" data-act="pe-addv" style="width:100%">Variante hinzufügen</button>
+ ${ex.variants.length>1?'<button class="ghost" data-act="pe-addv" style="width:100%">Variante hinzufügen</button>':''}
  <div class="row"><button class="btn" data-act="pe-save">Speichern</button></div>
  <div class="row">${editing.i!=null?`<button class="ghost red" data-act="pe-del">Übung löschen</button>`:''}<button class="ghost" data-act="close">Abbrechen</button></div>`)}
 function readEdit(){const ex=editing.ex;let half=false;ex.name=$('#pe-name').value.trim();
- ex.variants.forEach((v,i)=>{v.name=$('#pe-'+i+'-n').value.trim()||'Standard';v.hint=$('#pe-'+i+'-h').value.trim();
+ ex.variants.forEach((v,i)=>{if($('#pe-'+i+'-n'))v.name=$('#pe-'+i+'-n').value.trim()||'Standard';v.hint=$('#pe-'+i+'-h').value.trim();
   const s=Math.min(10,Math.max(1,int($('#pe-'+i+'-s').value)||1)),k=num($('#pe-'+i+'-k').value),r=int($('#pe-'+i+'-r').value);
   const o=v.start;if(!(o.length===s&&(o[0]?.[0]??null)===k&&(o[0]?.[1]??null)===r))v.start=S(s,k,r);
   const lo=int($('#pe-'+i+'-lo').value),hi=int($('#pe-'+i+'-hi').value),st=num($('#pe-'+i+'-st').value);delete v.range;delete v.step;
@@ -943,7 +958,7 @@ function renderMain(){
  TABS.forEach(t=>stale.add(t));fill(tab);const i=TABS.indexOf(tab);
  if(!moving()){$('#work').innerHTML='';pageEls.forEach((e,k)=>e.classList.toggle('flow',k===i));if(!drag||!drag.on){sb.set(i);markTab(i)}}
  $('#tabs').classList.remove('hide');prepare()}
-function render(){if(draft){renderWorkout();wakeNote();wake();if(draft.ask)setIsle('ask');else if(draft.first)setIsle('pick')}else{unwake();renderMain()}}
+function render(){if(draft){renderWorkout();wake();if(draft.ask)setIsle('ask');else if(draft.first)setIsle('pick')}else{unwake();renderMain()}}
 
 /* Eingaben */
 document.addEventListener('input',e=>{const t=e.target;
@@ -969,8 +984,9 @@ document.addEventListener('click',e=>{
  case'var':{if(draft.ex[ex].v===b.dataset.v)break;const o=b.closest('.seg.gl'),c=o&&segAt(o);{const n=draft.ex[ex].note;draft.ex[ex]=fresh(ex,b.dataset.v);if(n!=null)draft.ex[ex].note=n};saveDraft();rerenderEx(ex);
   const n=o&&document.querySelector('#ex-'+CSS.escape(ex)+' .seg.gl');if(n)segTo(n,[...n.querySelectorAll('button')].findIndex(x=>x.classList.contains('on')),c);break}
  case'stay':{const st=draft.ex[ex];st.sets=prefill(ex,st.v);st.up=false;saveDraft();rerenderEx(ex);break}
- case'note':{const st=draft.ex[ex],open=st.note==null;if(!open&&st.note.trim()){b.closest('.ex').querySelector('.nt').focus();break}if(open)st.note='';else delete st.note;saveDraft();rerenderEx(ex);if(open)document.getElementById('ex-'+ex).querySelector('.nt').focus();break}
- case'chk':{const s=draft.ex[ex].sets[+b.dataset.i];s.done=!s.done;saveDraft();rerenderEx(ex);if(s.done)pause(ex);else if(draft.first)setIsle(null);break}
+ case'fold':{const st=draft.ex[ex];if(st.open)delete st.open;else st.open=true;saveDraft();foldEx(ex);break}
+ case'note':{const st=draft.ex[ex],fold=exDone(ex)&&!st.open,open=st.note==null;if(fold){st.open=true;st.note??='';saveDraft();foldEx(ex);document.getElementById('ex-'+ex).querySelector('.nt').focus();break}if(!open&&st.note.trim()){b.closest('.ex').querySelector('.nt').focus();break}if(open)st.note='';else delete st.note;saveDraft();rerenderEx(ex);if(open)document.getElementById('ex-'+ex).querySelector('.nt').focus();break}
+ case'chk':{const s=draft.ex[ex].sets[+b.dataset.i];s.done=!s.done;if(!s.done)delete draft.ex[ex].open;const f=exDone(ex)&&!draft.ex[ex].open;saveDraft();f?foldEx(ex):rerenderEx(ex);if(s.done)pause(ex);else if(draft.first)setIsle(null);break}
  case'addset':{const st=draft.ex[ex];const l=st.sets.at(-1)||{kg:null,reps:null};st.sets.push({kg:l.kg,reps:l.reps,done:false});saveDraft();rerenderEx(ex);break}
  case'rmset':{draft.ex[ex].sets.pop();saveDraft();rerenderEx(ex);break}
  case'finish':finish();break;
@@ -999,6 +1015,7 @@ document.addEventListener('click',e=>{
  case'pe-save':{if(readEdit()){toast('Trage bei "von" und "bis" eine Zahl über 0 ein.');break}if(!editing.ex.name){toast('Gib der Übung einen Namen.');break}const p=clone(curPlan());if(editing.i==null)p[planDay].push(editing.ex);else p[planDay][editing.i]=editing.ex;if(savePlan(p)){closeSheet();renderMain();toast('Plan gespeichert')}break}
  case'pe-del':if(arm('pe-del',b,'Wirklich löschen?')){const p=clone(curPlan());p[planDay].splice(editing.i,1);if(savePlan(p)){closeSheet();renderMain();toast('Übung gelöscht. Alte Einträge bleiben im Verlauf.')}}break;
  case'gobackup':goTab('plan',()=>document.getElementById('backup').scrollIntoView({behavior:calm()?'auto':'smooth'}));break;
+ case'gocompare':goTab('verlauf',()=>document.getElementById('cmp').scrollIntoView({behavior:calm()?'auto':'smooth'}));break;
  case'goplan':goTab('plan');break;
  case'export':exportFile();break;
  case'copy':{const txt=backupText();navigator.clipboard.writeText(txt).then(()=>backupDone('Als Text kopiert. Füge ihn jetzt in eine Notiz ein.'),()=>{const t=$('#imp');t.value=txt;t.select();toast('Der Text ist markiert. Kopiere ihn jetzt.')});break}
