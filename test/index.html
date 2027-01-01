@@ -157,7 +157,7 @@ svg.ch .ax{fill:var(--mut);font-size:11px}
 .ent small{display:block;color:var(--mut)}
 </style>
 
-<div id="timer" role="timer" aria-live="polite"><span class="tt">2:00</span><button data-t="-15">−15</button><button data-t="15">+15</button><button data-t="x" aria-label="Timer stoppen">✕</button></div>
+<div id="timer" role="timer" aria-live="polite"><span class="tt">2:00</span><button data-t="-10">−10</button><button data-t="10">+10</button><button data-t="x" aria-label="Timer stoppen">✕</button></div>
 
 <nav id="tabs"><i class="bub" aria-hidden="true"></i>
 <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Heute</button>
@@ -320,7 +320,8 @@ const EMPTY_PLAN={torso:[],limbs:[]};
 let plan=null,sessions=[],prs=[],ownLifts=[],saveFailed=false;
 let draft=null,tab='home',calYear=new Date().getFullYear(),calMonth=null,calY=0,planDay='torso',editing=null,chartKey=null,chartMetric='kg';
 const settings=Object.assign({rest:120},LS.get('fit.settings',{}));
-const RESTS=[60,90,100,120,150,160,180,200,240];
+/* 0:10 bis 10:00 min in 10-Sekunden-Schritten */
+const RESTS=Array.from({length:60},(_,i)=>(i+1)*10);
 const curPlan=()=>plan||EMPTY_PLAN;
 const noPlan=()=>!allEx().length;
 const allEx=()=>[...curPlan().torso,...curPlan().limbs];
