@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0a0d">
@@ -18,7 +18,8 @@
 :root{color-scheme:dark;--bg:#161618;--card:#232326;--card2:#2e2e32;--line:rgba(255,255,255,.09);--ink:#f2f2f7;--mut:#b6b6bf;--t:#0a84ff;--l:#ff9f0a;--grn:#30d158;--red:#ff453a;--safe-b:env(safe-area-inset-bottom,0px)}
 html{font-size:17px}
 @supports (font:-apple-system-body){@media (hover:none) and (pointer:coarse){html{font:-apple-system-body}}}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+/* Kein Zoomen mit zwei Fingern oder Doppeltippen, nur Scrollen */
+*{touch-action:pan-x pan-y;box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;color-scheme:dark;background:radial-gradient(130% 55% at 50% -12%,#45454c 0%,#232327 42%,#141416 100%) fixed #141416;color:var(--ink);font:.9412rem/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -954,6 +955,9 @@ document.addEventListener('click',e=>{
 
 /* Neuer Tag, während die App im Hintergrund lag */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!draft&&filled&&filled!==today()&&!moving()&&!editing&&!sheet.classList.contains('on'))renderMain()});
+
+/* Safari beachtet die Zoom-Sperre im Viewport nicht immer */
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 
 /* Start */
 init();
